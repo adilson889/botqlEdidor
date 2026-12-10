@@ -1,0 +1,358 @@
+From 8c042afe66b6728ed8b1832c2553dc9de92a7849 Mon Sep 17 00:00:00 2001
+From: adilson889 <adilson889@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 07:17:48 +0100
+Subject: [PATCH] Painel "Inteligencia Lume" no menu do editor
+
+Folha nova no menu: o dono do bot liga o Lume, escolhe quem responde
+primeiro, define as frases de "nao sei" (com sugestoes tiradas do
+proprio bot), escolhe a cor e ve uma pre-visualizacao. Guarda no
+ficheiro lume.config.txt do bot pelas funcoes do proprio editor.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013mpj8CHR2KQ5eHquWJURHh
+---
+ index.html      |   6 ++
+ painel-lume.css |  73 ++++++++++++++++
+ painel-lume.js  | 220 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 299 insertions(+)
+ create mode 100644 painel-lume.css
+ create mode 100644 painel-lume.js
+
+diff --git a/index.html b/index.html
+index fe642a6..4842060 100644
+--- a/index.html
++++ b/index.html
+@@ -5,6 +5,7 @@
+ <meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no">
+ <title>BotQL Web</title>
+ <link rel=stylesheet href="app.css?v=19">
++<link rel=stylesheet href="painel-lume.css?v=1">
+ <link rel="manifest" href="manifest.json">
+ <meta name="theme-color" content="#8B0000">
+ <link rel="apple-touch-icon" href="icon-192.png">
+@@ -77,6 +78,10 @@ Partilhar Bot
+ <span class=menu-icone><svg viewBox="0 0 24 24" fill=none><rect x=3 y=3 width=8 height=8 rx=1.5 stroke=#7A6A5E stroke-width=2 /><rect x=13 y=3 width=8 height=8 rx=1.5 stroke=#7A6A5E stroke-width=2 /><rect x=3 y=13 width=8 height=8 rx=1.5 stroke=#7A6A5E stroke-width=2 /><rect x=13 y=13 width=8 height=8 rx=1.5 stroke=#7A6A5E stroke-width=2 /></svg></span>
+ Modelos
+ </button>
++<button onclick=abrirPainelLume()>
++<span class=menu-icone><svg viewBox="0 0 24 24" fill=none><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" stroke=#7A6A5E stroke-width=2 stroke-linejoin=round /><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z" fill=#7A6A5E /></svg></span>
++Inteligência Lume
++</button>
+ <button onclick=abrirEcraConta()>
+ <span class=menu-icone><svg viewBox="0 0 24 24" fill=none><rect x=3 y=6 width=18 height=13 rx=2 stroke=#7A6A5E stroke-width=2 /><path d="M3 9h18" stroke=#7A6A5E stroke-width=2 /><circle cx=7 cy=14 r=1.2 fill=#7A6A5E /></svg></span>
+ A tua conta
+@@ -143,5 +148,6 @@ Sobre
+ <script src=https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js></script>
+ <script src=https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11/highlight.min.js></script>
+ <script src="app.js?v=21"></script>
++<script src="painel-lume.js?v=1"></script>
+ </body>
+ </html>
+diff --git a/painel-lume.css b/painel-lume.css
+new file mode 100644
+index 0000000..9b131b8
+--- /dev/null
++++ b/painel-lume.css
+@@ -0,0 +1,73 @@
++/* Painel "Inteligencia Lume": usa as variaveis do editor, por isso acompanha o tema claro/escuro. */
++.pl { font-weight: normal; display: flex; flex-direction: column; gap: 14px; padding-bottom: 6px; }
++.pl * { box-sizing: border-box; }
++.pl-bot { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
++.pl-bot select { flex: 1; min-width: 0; padding: 8px 10px; font: inherit; font-size: 15px; font-weight: bold; color: var(--text);
++  background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; }
++.pl-bot b { color: var(--text); font-size: 16px; }
++.pl-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
++.pl-card.pl-off { opacity: .55; }
++.pl-card.pl-off .pl-ctrl { pointer-events: none; }
++.pl-titulo { font-size: 13px; font-weight: bold; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
++.pl-hero { display: flex; align-items: center; gap: 14px; }
++.pl-hero-texto { flex: 1; min-width: 0; }
++.pl-hero-texto strong { display: block; font-size: 18px; line-height: 1.25; }
++.pl-hero-texto span { display: block; margin-top: 3px; font-size: 14px; line-height: 1.4; color: var(--muted); }
++.pl-sw { flex: none; position: relative; width: 52px; height: 30px; border-radius: 15px; border: 0; padding: 0; cursor: pointer;
++  background: var(--border); transition: background .18s; }
++.pl-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff;
++  box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .18s; }
++.pl-sw[aria-checked=true] { background: var(--r); }
++.pl-sw[aria-checked=true]::after { transform: translateX(22px); }
++.pl-sw:focus-visible, .pl-op:focus-visible, .pl-cor:focus-visible, .pl-chip button:focus-visible, .pl-sug:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
++.pl-estado { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 4px 10px; border-radius: 999px;
++  font-size: 13px; background: var(--bg3); color: var(--muted); }
++.pl-estado i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
++.pl-estado.on { color: var(--text); }
++.pl-estado.on i { background: #2E7D32; }
++.pl-ops { display: grid; gap: 8px; }
++.pl-op { display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%; padding: 12px 14px; font: inherit; color: var(--text);
++  background: var(--bg); border: 1.5px solid var(--border); border-radius: 12px; cursor: pointer; }
++.pl-op[aria-checked=true] { border-color: var(--r); background: var(--bg2); box-shadow: inset 0 0 0 1px var(--r); }
++.pl-op .pl-radio { flex: none; width: 20px; height: 20px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--border); position: relative; }
++.pl-op[aria-checked=true] .pl-radio { border-color: var(--r); }
++.pl-op[aria-checked=true] .pl-radio::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--r); }
++.pl-op strong { display: block; font-size: 16px; }
++.pl-op small { display: block; margin-top: 2px; font-size: 13.5px; font-weight: normal; line-height: 1.4; color: var(--muted); }
++.pl-ajuda { margin: 0 0 10px; font-size: 14px; line-height: 1.45; color: var(--muted); }
++.pl-add { display: flex; gap: 8px; }
++.pl-add input { flex: 1; min-width: 0; padding: 10px 12px; font: inherit; font-size: 16px; color: var(--text); background: var(--bg);
++  border: 1px solid var(--border); border-radius: 8px; }
++.pl-add button { flex: none; padding: 0 16px; font: inherit; font-size: 15px; font-weight: bold; color: #fff; background: var(--r);
++  border: 0; border-radius: 8px; cursor: pointer; }
++.pl-add button:disabled { opacity: .45; cursor: default; }
++.pl-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
++.pl-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 5px 4px 5px 12px; font-size: 14px; font-weight: normal;
++  background: var(--bg3); border-radius: 999px; }
++.pl-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++.pl-chip button { flex: none; width: 24px; height: 24px; padding: 0; font-size: 17px; line-height: 22px; color: var(--muted);
++  background: none; border: 0; border-radius: 50%; cursor: pointer; }
++.pl-sugs { margin-top: 12px; }
++.pl-sugs small { display: block; margin-bottom: 6px; font-size: 13px; font-weight: normal; color: var(--muted); }
++.pl-sug { display: inline-block; max-width: 100%; margin: 0 6px 6px 0; padding: 6px 12px; font: inherit; font-size: 14px; font-weight: normal; text-align: left;
++  color: var(--text); background: var(--bg); border: 1px dashed var(--muted); border-radius: 999px; cursor: pointer;
++  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++.pl-cores { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
++.pl-cor { width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 2px solid var(--bg2); box-shadow: 0 0 0 1.5px var(--border); cursor: pointer; }
++.pl-cor[aria-checked=true] { box-shadow: 0 0 0 2.5px var(--text); }
++.pl-cor-outra { position: relative; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 1.5px var(--border);
++  background: conic-gradient(#e11d48, #f59e0b, #22c55e, #06b6d4, #6366f1, #e11d48); cursor: pointer; }
++.pl-cor-outra input { position: absolute; inset: -6px; width: 50px; height: 50px; opacity: 0; cursor: pointer; }
++.pl-prev { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
++.pl-m { max-width: 86%; padding: 8px 12px; font-size: 14px; font-weight: normal; line-height: 1.4; border-radius: 14px; }
++.pl-m.u { align-self: flex-end; background: var(--bg3); border-bottom-right-radius: 4px; }
++.pl-m.b { align-self: flex-start; background: var(--bg2); border: 1px solid var(--border); border-left: 4px solid var(--pl-cor, var(--r)); border-bottom-left-radius: 4px; }
++.pl-m.b em { display: block; margin-bottom: 2px; font-size: 11.5px; font-style: normal; font-weight: bold; letter-spacing: .06em; text-transform: uppercase; color: var(--pl-cor, var(--r)); }
++.pl-m.vazio { align-self: flex-start; font-style: italic; color: var(--muted); background: none; padding-left: 2px; }
++.pl-resumo { margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
++.pl-nota { font-size: 13px; font-weight: normal; line-height: 1.45; color: var(--muted); text-align: center; padding: 0 8px; }
++.pl-ok { color: #2E7D32; }
++body.tema-escuro .pl-op[aria-checked=true] { border-color: #E57373; box-shadow: inset 0 0 0 1px #E57373; }
++body.tema-escuro .pl-op[aria-checked=true] .pl-radio { border-color: #E57373; }
++body.tema-escuro .pl-op[aria-checked=true] .pl-radio::after { background: #E57373; }
++body.tema-escuro .pl-sw[aria-checked=true] { background: #C0392B; }
+diff --git a/painel-lume.js b/painel-lume.js
+new file mode 100644
+index 0000000..5b52cd7
+--- /dev/null
++++ b/painel-lume.js
+@@ -0,0 +1,220 @@
++/* Painel "Inteligencia Lume" do editor.
++   Escreve o ficheiro lume.config(.txt) do bot, que o Lume le quando abre o bot (?id=).
++   Nao mexe no app.js: usa as funcoes do proprio editor (mostrarNovoFicheiro, abrirBot...). */
++(function () {
++  "use strict";
++  var LS_FICH = "botql_editor_online_ficheiros", LS_ATUAL = "botql_editor_online_atual";
++  var NOME = "lume.config";                      /* o editor acrescenta .txt */
++  var CORES = ["#8B0000", "#C2410C", "#B45309", "#15803D", "#0E7490", "#1D4ED8", "#6D28D9", "#BE185D", "#1F2937"];
++  var MAX_FRASES = 12;
++  var E = null;                                   /* estado do painel */
++
++  function esc(t) {
++    return String(t).replace(/[&<>"']/g, function (c) {
++      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
++    });
++  }
++  function $(id) { return document.getElementById(id); }
++  function norm(t) { return String(t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim(); }
++
++  /* ---------- dados do editor ---------- */
++  function ficheiros() {
++    try { return JSON.parse(localStorage.getItem(LS_FICH) || "{}") || {}; } catch (e) { return {}; }
++  }
++  function pastaAtual() {
++    var a = localStorage.getItem(LS_ATUAL) || "";
++    return a.indexOf("/") > 0 ? a.split("/")[0] : "";
++  }
++  function pastas(f) {
++    var o = {};
++    Object.keys(f).forEach(function (k) { if (k.indexOf("/") > 0) o[k.split("/")[0]] = 1; });
++    return Object.keys(o);
++  }
++  function caminhoConfig(p) { return p + "/" + NOME + ".txt"; }
++  function lerConfig(f, p) {
++    var c = { usar_lume: false, ordem: "bot-primeiro", fallback_se: [], cor: CORES[0] };
++    var t = f[caminhoConfig(p)] || f[p + "/" + NOME];
++    if (!t) return c;
++    try {
++      var j = JSON.parse(t);
++      c.usar_lume = j.usar_lume === true;
++      if (j.ordem === "lume-primeiro") c.ordem = j.ordem;
++      if (Array.isArray(j.fallback_se)) c.fallback_se = j.fallback_se.map(String).filter(Boolean).slice(0, MAX_FRASES);
++      if (typeof j.cor === "string" && /^#[0-9a-f]{6}$/i.test(j.cor)) c.cor = j.cor;
++    } catch (e) {}
++    return c;
++  }
++  /* frases que o proprio bot usa quando nao percebe (OTHERWISE { REPLY "..." }) */
++  function sugestoes(f, p) {
++    var r = [];
++    Object.keys(f).forEach(function (k) {
++      if (k.indexOf(p + "/") !== 0 || !/\.sql$/i.test(k)) return;
++      var re = /OTHERWISE\s*\{[^}]*?REPLY\s*"([^"]{3,120})"/gi, m;
++      while ((m = re.exec(f[k]))) if (r.indexOf(m[1]) < 0) r.push(m[1]);
++    });
++    return r.slice(0, 4);
++  }
++
++  /* ---------- interface ---------- */
++  function resumo() {
++    if (!E.usar) return "O Lume está desligado: só as regras do teu bot respondem. Perguntas sem regra ficam sem resposta.";
++    if (E.ordem === "lume-primeiro") return "O Lume tenta primeiro. Se não souber, o teu bot responde com as regras dele.";
++    return "O teu bot responde primeiro. Se não houver regra" +
++      (E.frases.length ? " (ou se responder uma das frases abaixo)" : "") + ", o Lume tenta ajudar.";
++  }
++  function previa() {
++    var h = '<div class="pl-m u">Qual é o preço?</div>' +
++      '<div class="pl-m b"><em>O teu bot</em>Resposta escrita nas regras do teu bot.</div>' +
++      '<div class="pl-m u">Quanto é 2 + 2?</div>';
++    h += E.usar ? '<div class="pl-m b"><em>Lume</em>Li a conta: 2 + 2 = 4.</div>'
++      : '<div class="pl-m vazio">Sem regra para esta pergunta, não há resposta.</div>';
++    return h;
++  }
++  function desenhar() {
++    var f = ficheiros(), ps = pastas(f), sug = sugestoes(f, E.pasta).filter(function (s) {
++      return !E.frases.some(function (x) { return norm(x) === norm(s); });
++    });
++    var h = '<div class="pl" style="--pl-cor:' + esc(E.cor) + '">';
++    if (ps.length > 1) {
++      h += '<label class="pl-bot">Bot <select id="pl-pasta">' + ps.map(function (p) {
++        return '<option' + (p === E.pasta ? " selected" : "") + ">" + esc(p) + "</option>";
++      }).join("") + "</select></label>";
++    } else h += '<div class="pl-bot">Bot <b>' + esc(E.pasta) + "</b></div>";
++
++    h += '<div class="pl-card"><div class="pl-hero"><div class="pl-hero-texto"><strong>Usar a inteligência do Lume</strong>' +
++      "<span>Quando o teu bot não souber responder, o Lume ajuda com cálculos, conhecimento e mais.</span></div>" +
++      '<button type="button" class="pl-sw" id="pl-usar" role="switch" aria-label="Usar a inteligência do Lume" aria-checked="' + E.usar + '"></button></div>' +
++      '<span class="pl-estado' + (E.usar ? " on" : "") + '"><i></i>' + (E.usar ? "Lume ligado" : "Só as regras do bot") + "</span></div>";
++
++    h += '<div class="pl-card' + (E.usar ? "" : " pl-off") + '"><div class="pl-ctrl">' +
++      '<p class="pl-titulo">Quem responde primeiro</p><div class="pl-ops" role="radiogroup" aria-label="Quem responde primeiro">' +
++      op("bot-primeiro", "O meu bot primeiro", "Recomendado. As tuas regras têm prioridade e o Lume só entra quando elas não chegam.") +
++      op("lume-primeiro", "O Lume primeiro", "O Lume tenta antes. Se não souber, o teu bot responde.") + "</div></div></div>";
++
++    h += '<div class="pl-card' + (E.usar ? "" : " pl-off") + '"><div class="pl-ctrl">' +
++      '<p class="pl-titulo">Quando o bot diz que não sabe</p>' +
++      '<p class="pl-ajuda">Se o teu bot responder uma destas frases, o Lume tenta responder no lugar dele. Sem frases, o Lume só entra quando o bot não responde nada.</p>' +
++      '<div class="pl-add"><input id="pl-frase" maxlength="80" placeholder="Ex.: Não percebi" autocomplete="off">' +
++      '<button type="button" id="pl-mais" disabled>Adicionar</button></div>' +
++      '<div class="pl-chips">' + E.frases.map(function (s, i) {
++        return '<span class="pl-chip"><span>' + esc(s) + '</span><button type="button" data-rm="' + i + '" aria-label="Remover ' + esc(s) + '">×</button></span>';
++      }).join("") + "</div>";
++    if (sug.length && E.frases.length < MAX_FRASES) {
++      h += '<div class="pl-sugs"><small>Encontrei no teu bot:</small>' + sug.map(function (s) {
++        return '<button type="button" class="pl-sug" data-sug="' + esc(s) + '">+ ' + esc(s) + "</button>";
++      }).join("") + "</div>";
++    }
++    h += "</div></div>";
++
++    h += '<div class="pl-card"><p class="pl-titulo">Cor do bot</p><div class="pl-cores" role="radiogroup" aria-label="Cor do bot">' +
++      CORES.map(function (c) {
++        return '<button type="button" class="pl-cor" role="radio" data-cor="' + c + '" style="background:' + c +
++          '" aria-label="Cor ' + c + '" aria-checked="' + (E.cor.toLowerCase() === c.toLowerCase()) + '"></button>';
++      }).join("") + '<label class="pl-cor-outra" title="Outra cor"><input type="color" id="pl-cor-livre" value="' + esc(E.cor) +
++      '" aria-label="Escolher outra cor"></label></div></div>';
++
++    h += '<div class="pl-card"><p class="pl-titulo">Pré-visualização</p><div class="pl-prev">' + previa() + "</div>" +
++      '<p class="pl-resumo">' + resumo() + "</p></div>";
++    h += '<p class="pl-nota" id="pl-nota">As alterações chegam aos teus clientes quando partilhares o bot de novo.</p></div>';
++    $("folha-corpo").innerHTML = h;
++    ligar();
++  }
++  function op(v, t, d) {
++    return '<button type="button" class="pl-op" role="radio" data-ordem="' + v + '" aria-checked="' + (E.ordem === v) +
++      '"><span class="pl-radio"></span><span><strong>' + t + "</strong><small>" + d + "</small></span></button>";
++  }
++
++  function ligar() {
++    var c = $("folha-corpo");
++    $("pl-usar").onclick = function () { E.usar = !E.usar; desenhar(); };
++    c.querySelectorAll("[data-ordem]").forEach(function (b) {
++      b.onclick = function () { E.ordem = b.getAttribute("data-ordem"); desenhar(); };
++    });
++    c.querySelectorAll("[data-cor]").forEach(function (b) {
++      b.onclick = function () { E.cor = b.getAttribute("data-cor"); desenhar(); };
++    });
++    var livre = $("pl-cor-livre");
++    livre.oninput = function () { E.cor = livre.value; c.querySelector(".pl").style.setProperty("--pl-cor", E.cor); };
++    livre.onchange = function () { desenhar(); };
++    var inp = $("pl-frase"), mais = $("pl-mais");
++    function adicionar(t) {
++      t = String(t || "").trim();
++      if (!t || E.frases.length >= MAX_FRASES) return;
++      if (E.frases.some(function (x) { return norm(x) === norm(t); })) return;
++      E.frases.push(t); desenhar();
++      var n = $("pl-frase"); if (n) n.focus();
++    }
++    inp.oninput = function () { mais.disabled = !inp.value.trim(); };
++    inp.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); adicionar(inp.value); } };
++    mais.onclick = function () { adicionar(inp.value); };
++    c.querySelectorAll("[data-rm]").forEach(function (b) {
++      b.onclick = function () { E.frases.splice(+b.getAttribute("data-rm"), 1); desenhar(); };
++    });
++    c.querySelectorAll("[data-sug]").forEach(function (b) {
++      b.onclick = function () { adicionar(b.getAttribute("data-sug")); };
++    });
++    var sel = $("pl-pasta");
++    if (sel) sel.onchange = function () { carregarPasta(sel.value); desenhar(); };
++  }
++
++  function carregarPasta(p) {
++    var f = ficheiros(), c = lerConfig(f, p);
++    E = { pasta: p, usar: c.usar_lume, ordem: c.ordem, frases: c.fallback_se, cor: c.cor };
++  }
++
++  /* ---------- guardar ---------- */
++  function conteudo() {
++    var o = { usar_lume: E.usar, ordem: E.ordem };
++    if (E.frases.length) o.fallback_se = E.frases;
++    o.cor = E.cor;
++    return JSON.stringify(o, null, 2);
++  }
++  /* Escreve o ficheiro pelo proprio editor, para o estado dele e o armazenamento ficarem iguais. */
++  async function gravar() {
++    var cam = caminhoConfig(E.pasta), atual = localStorage.getItem(LS_ATUAL) || "";
++    var existe = ficheiros()[cam] !== undefined, espera = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
++    if (!existe) {
++      mostrarNovoFicheiro();
++      $("novo-ficheiro-input").value = NOME;
++      var sel = $("novo-ficheiro-pasta"); if (sel) sel.value = E.pasta;
++      confirmarNovoFicheiro();
++      await espera(250);
++    } else { abrirBot(cam); await espera(120); }
++    var area = $("editor-area");
++    area.value = conteudo();
++    area.dispatchEvent(new Event("input", { bubbles: true }));
++    await espera(500);
++    if (atual && atual !== cam) { abrirBot(atual); await espera(150); }
++    return ficheiros()[cam] !== undefined;
++  }
++
++  function abrirFolhaLume() {
++    var f = ficheiros(), p = pastaAtual() || pastas(f)[0] || "";
++    carregarPasta(p || "MeuBot");
++    $("folha-titulo").textContent = "Inteligência Lume";
++    $("folha-rodape").innerHTML =
++      '<button class="primario" id="pl-guardar"><span class="modal-icone"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" ' +
++      'stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>Guardar</button>' +
++      '<button id="pl-cancelar">Cancelar</button>';
++    $("pl-cancelar").onclick = function () { fecharFolha(); };
++    $("pl-guardar").onclick = async function () {
++      var b = $("pl-guardar"); b.disabled = true;
++      var ok = false;
++      try { ok = await gravar(); } catch (e) { ok = false; }
++      var folha = $("folha-overlay");
++      if (!ok) { b.disabled = false; var n = $("pl-nota"); if (n) n.textContent = "Não foi possível guardar. Tenta outra vez."; return; }
++      folha.classList.add("show", "folha-cheia");
++      var n2 = $("pl-nota");
++      if (n2) { n2.className = "pl-nota pl-ok"; n2.textContent = "Guardado ✓"; }
++      setTimeout(function () { fecharFolha(); }, 650);
++    };
++    desenhar();
++    var ov = $("folha-overlay");
++    ov.classList.add("folha-cheia");
++    ov.classList.add("show");
++  }
++  window.abrirPainelLume = function () {
++    if (typeof fecharMenu === "function") fecharMenu();
++    abrirFolhaLume();
++  };
++})();
+-- 
+2.43.0
+
