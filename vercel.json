@@ -1,5 +1,10 @@
 {
   "rewrites": [
-    { "source": "/:slug", "destination": "/chat.html?id=:slug" }
+    { "source": "/LUME/:path*", "destination": "https://chat-lume.vercel.app/LUME/:path*" },
+    { "source": "/api/lume/:path*", "destination": "https://chat-lume.vercel.app/api/lume/:path*" },
+    { "source": "/api/visita", "destination": "https://chat-lume.vercel.app/api/visita" },
+    { "source": "/manifest.webmanifest", "destination": "https://chat-lume.vercel.app/manifest.webmanifest" },
+    { "source": "/offline.html", "destination": "https://chat-lume.vercel.app/offline.html" },
+    { "source": "/:slug", "destination": "https://chat-lume.vercel.app/?id=:slug&min=1" }
   ]
 }
