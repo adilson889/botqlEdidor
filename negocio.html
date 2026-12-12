@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="theme-color" content="#8B0000">
+<title>O meu negócio</title>
+<style>
+:root{--bg:#F4EFE9;--bg2:#fff;--bg3:#EBE5DD;--border:#DDD5CB;--text:#1A1A1A;--muted:#7A6A5E;--r:#8B0000;--ok:#2e7d32;--err:#c0392b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Georgia,'Times New Roman',serif}
+#topo{background:var(--r);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+#topo b{flex:1;letter-spacing:1px;text-transform:uppercase;font-size:15px}
+#topo button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+main{max-width:640px;margin:0 auto;padding:16px 16px 110px}
+h2{font-size:18px;color:var(--r);margin:22px 0 10px}
+.cx{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input[type=text],input[type=password]{width:100%;padding:12px;font:inherit;font-size:16px;color:var(--text);background:var(--bg2);border:1px solid var(--border);border-radius:10px}
+button.p{background:var(--r);color:#fff;border:0;border-radius:999px;padding:13px 20px;font:inherit;font-size:16px;cursor:pointer;width:100%;margin-top:12px}
+button.s{background:none;border:1px solid var(--border);color:var(--text);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}
+button[disabled]{opacity:.45}
+.nota{font-size:13px;color:var(--muted);line-height:1.5}.err{color:var(--err)}.ok{color:var(--ok)}
+.bot{display:flex;align-items:center;gap:12px;cursor:pointer}.bot b{flex:1}
+.num{display:grid;grid-template-columns:1fr 1fr;gap:10px}.num div{background:var(--bg3);border-radius:12px;padding:12px;text-align:center}.num strong{display:block;font-size:24px;color:var(--r)}.num span{font-size:12px;color:var(--muted)}
+.it{display:flex;gap:12px;align-items:center}.im{width:56px;height:56px;border-radius:10px;background:var(--bg3);overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:22px;color:var(--muted)}.im img{width:100%;height:100%;object-fit:cover}
+.it .inf{flex:1;min-width:0}.it .inf b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it .inf small{color:var(--muted)}
+.ac{display:flex;flex-direction:column;gap:6px}
+.foto{display:flex;gap:12px;align-items:center}.foto .im{width:84px;height:84px}.foto .bt{display:flex;flex-direction:column;gap:6px}
+#barra{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--border);padding:10px 16px 14px;display:none}
+#barra .in{max-width:640px;margin:0 auto}
+#barra button{margin-top:0}
+a.lk{color:var(--r)}
+</style>
+</head>
+<body>
+<div id="topo"><b id="tit">O meu negócio</b><button id="sair" style="display:none">Sair</button></div>
+<main id="m"></main>
+<div id="barra"><div class="in"><div class="nota" id="bmsg"></div><button class="p" id="pub">Publicar alterações</button></div></div>
+<script>
+(function () {
+"use strict";
+var API = "https://sire-kixikila-api.vercel.app";
+var BOT_URL = "https://chat-lume.vercel.app/?id=";
+var LS_CONTA = "botql_editor_online_conta", LS_FICH = "botql_editor_online_ficheiros";
+var MAX_FOTOS = 20, MAX_PRODUTOS = 60, ALVO = 24000, LIMITE = 40000;
+var $ = function (i) { return document.getElementById(i); };
+var S = { conta: null, f: {}, pub: {}, caminho: "", id: "", nome: "", pasta: "", itens: [], mudou: false, removidos: {}, foto: null, rem: false };
+
+function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function limpo(t, n) { return String(t || "").replace(/[{}"\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n || 60); }
+function pre() { return S.pasta ? S.pasta + "/" : ""; }
+
+/* ---------- rede ---------- */
+async function post(caminho, corpo) {
+  var r = await fetch(API + caminho, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+  var d = {}; try { d = await r.json(); } catch (e) {}
+  return { ok: r.ok && d.sucesso, d: d, status: r.status };
+}
+function contaLocal() { try { return JSON.parse(localStorage.getItem(LS_CONTA) || "null"); } catch (e) { return null; } }
+function guardarConta(c) { try { localStorage.setItem(LS_CONTA, JSON.stringify(c)); } catch (e) {} }
+
+/* ---------- ecras ---------- */
+function ecra(html) { $("m").innerHTML = html; }
+function entrada(msg) {
+  $("sair").style.display = "none"; $("barra").style.display = "none"; $("tit").textContent = "O meu negócio";
+  ecra('<div class="cx"><p class="nota">Entra com o código da tua conta BotQL (o mesmo do editor, no menu "A tua conta").</p>' +
+    '<label>Código da conta</label><input type="text" id="cod" autocapitalize="characters" autocomplete="off" placeholder="ex.: ABCD-1234">' +
+    '<p class="nota err" id="em">' + esc(msg || "") + '</p><button class="p" id="ent">Entrar</button></div>');
+  $("ent").onclick = function () { entrar($("cod").value.trim()); };
+}
+async function entrar(codigo) {
+  if (!codigo) { entrada("Escreve o código."); return; }
+  ecra('<p class="nota">A entrar...</p>');
+  var r;
+  try { r = await post("/api/botql/conta/recuperar", { codigo: codigo }); } catch (e) { entrada("Sem ligação. Tenta outra vez."); return; }
+  if (!r.ok) { entrada(r.d.erro || "Código não encontrado."); return; }
+  S.conta = { deviceId: r.d.deviceId, codigo: String(codigo).trim().toUpperCase() };
+  guardarConta(S.conta);
+  var f = {}, bots = r.d.bots || {};
+  Object.keys(bots).forEach(function (n) { f[n] = bots[n].sql; });
+  Object.assign(f, r.d.ficheiros || {});
+  S.f = f; S.pub = r.d.publicados || {};
+  $("sair").style.display = "";
+  lista();
+}
+function lista() {
+  S.id = ""; $("barra").style.display = "none"; $("tit").textContent = "Os meus bots";
+  var ks = Object.keys(S.pub).filter(function (k) { return /\.sql$/i.test(k) && S.f[k] !== undefined; });
+  if (!ks.length) { ecra('<div class="cx"><p class="nota">Ainda não tens nenhum bot publicado. Publica um no editor e volta aqui.</p></div>'); return; }
+  ecra(ks.map(function (k, i) {
+    var n = k.split("/").pop().replace(/\.sql$/i, "");
+    return '<div class="cx bot" data-i="' + i + '"><b>' + esc(n) + '</b><button class="s">Abrir</button></div>';
+  }).join(""));
+  document.querySelectorAll(".bot").forEach(function (el) { el.onclick = function () { abrir(ks[+el.getAttribute("data-i")]); }; });
+}
+
+/* ---------- catalogo ---------- */
+function nomeCat() {
+  try { var j = JSON.parse(S.f[pre() + "lume.config.txt"] || "{}"), n = j.negocio && j.negocio.catalogo; if (/^[\w.\-]{1,60}$/.test(n || "")) return n; } catch (e) {}
+  return "catalogo.txt";
+}
+function lerCat(txt) {
+  var out = [], re = /([^{}]+?)\{([^}]*)\}/g, m;
+  while ((m = re.exec(txt || ""))) {
+    var cat = limpo(m[1], 40), ri = /ITEM\s+"([^"]*)"((?:\s+(?:PRICE|COLOR|IMAGE)\s+"[^"]*")*)/g, x;
+    while ((x = ri.exec(m[2]))) {
+      var it = { cat: cat, nome: limpo(x[1], 60), preco: "", cor: "", img: "" }, rm = /(PRICE|COLOR|IMAGE)\s+"([^"]*)"/g, y;
+      while ((y = rm.exec(x[2]))) { if (y[1] === "PRICE") it.preco = limpo(y[2], 30); if (y[1] === "COLOR") it.cor = limpo(y[2], 9); if (y[1] === "IMAGE") it.img = limpo(y[2], 500); }
+      if (it.nome) out.push(it);
+    }
+  }
+  return out;
+}
+function escCat(itens) {
+  var ordem = [], por = {};
+  itens.forEach(function (it) { var c = it.cat || "Produtos"; if (!por[c]) { por[c] = []; ordem.push(c); } por[c].push(it); });
+  return ordem.map(function (c) {
+    return limpo(c, 40) + " {\n" + por[c].map(function (it) {
+      return '  ITEM "' + limpo(it.nome, 60) + '"' + (it.preco ? ' PRICE "' + limpo(it.preco, 30) + '"' : "") + (it.cor ? ' COLOR "' + limpo(it.cor, 9) + '"' : "") + (it.img ? ' IMAGE "' + limpo(it.img, 500) + '"' : "");
+    }).join("\n") + "\n}";
+  }).join("\n\n") + "\n";
+}
+function ehFoto(n) { return /^foto-[a-z0-9]{4,12}\.txt$/.test(n || ""); }
+function dados(n) { var v = S.f[pre() + n]; v = typeof v === "string" ? v.trim() : ""; return /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(v) ? v : ""; }
+function nFotos() { return Object.keys(S.f).filter(function (k) { return k.indexOf(pre() + "foto-") === 0 && S.f[k]; }).length; }
+function miniatura(it) {
+  if (/^https:\/\//i.test(it.img)) return '<img alt="" referrerpolicy="no-referrer" src="' + esc(it.img) + '">';
+  var d = dados(it.img); return d ? '<img alt="" src="' + esc(d) + '">' : esc((it.nome || "?").charAt(0).toUpperCase());
+}
+function comprimir(file) {
+  return new Promise(function (ok, falha) {
+    var r = new FileReader();
+    r.onerror = function () { falha(new Error("Não foi possível ler a foto.")); };
+    r.onload = function () {
+      var im = new Image();
+      im.onerror = function () { falha(new Error("Esta imagem não pode ser usada. Tenta outra foto.")); };
+      im.onload = function () {
+        var passos = [[560, .72], [480, .62], [400, .52], [320, .45]], melhor = "";
+        for (var i = 0; i < passos.length; i++) {
+          var e = Math.min(1, passos[i][0] / Math.max(im.width, im.height)), c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(im.width * e)); c.height = Math.max(1, Math.round(im.height * e));
+          var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+          var d = c.toDataURL("image/webp", passos[i][1]); if (d.indexOf("data:image/webp") !== 0) d = c.toDataURL("image/jpeg", passos[i][1]);
+          if (!melhor || d.length < melhor.length) melhor = d; if (d.length <= ALVO) break;
+        }
+        if (melhor.length > LIMITE) falha(new Error("Esta foto é muito pesada. Escolhe outra mais simples.")); else ok(melhor);
+      };
+      im.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+/* ---------- painel do negocio ---------- */
+async function abrir(caminho) {
+  S.caminho = caminho; S.id = S.pub[caminho];
+  S.pasta = caminho.indexOf("/") > 0 ? caminho.slice(0, caminho.lastIndexOf("/")) : "";
+  S.nome = caminho.split("/").pop().replace(/\.sql$/i, "");
+  S.itens = lerCat(S.f[pre() + nomeCat()] || ""); S.mudou = false; S.removidos = {};
+  $("tit").textContent = S.nome;
+  painel();
+  try {
+    var r = await fetch(API + "/api/botql/" + encodeURIComponent(S.id) + "/stats?deviceId=" + encodeURIComponent(S.conta.deviceId) + "&codigo=" + encodeURIComponent(S.conta.codigo));
+    var d = await r.json(), s = d && d.stats; var el = $("num");
+    if (s && el) el.innerHTML = [[s.recebidas, "Mensagens"], [s.visitantes, "Visitas"], [s.likes, "Gostei"], [s.dislikes, "Não gostei"]].map(function (x) { return "<div><strong>" + (+x[0] || 0) + "</strong><span>" + x[1] + "</span></div>"; }).join("");
+  } catch (e) {}
+}
+function painel() {
+  $("barra").style.display = "block"; $("pub").disabled = !S.mudou; $("bmsg").textContent = S.mudou ? "Há alterações por publicar." : "";
+  var h = '<p class="nota"><button class="s" id="volta">‹ Os meus bots</button> <a class="lk" target="_blank" rel="noopener" href="' + BOT_URL + encodeURIComponent(S.id) + '">Abrir o meu bot</a></p>' +
+    '<h2>Atividade</h2><div class="num" id="num"><div><strong>-</strong><span>Mensagens</span></div><div><strong>-</strong><span>Visitas</span></div></div>' +
+    '<h2>Os meus produtos</h2>';
+  if (!S.itens.length) h += '<div class="cx"><p class="nota">Ainda não tens produtos. Toca em "Adicionar produto".</p></div>';
+  S.itens.forEach(function (it, i) {
+    h += '<div class="cx it"><div class="im">' + miniatura(it) + '</div><div class="inf"><b>' + esc(it.nome) + '</b><small>' + esc([it.preco, it.cat].filter(Boolean).join(" · ")) + '</small></div><div class="ac"><button class="s" data-ed="' + i + '">Editar</button><button class="s" data-ap="' + i + '">Apagar</button></div></div>';
+  });
+  h += '<button class="p" id="novo">Adicionar produto</button><p class="nota">Fotos: ' + nFotos() + " de " + MAX_FOTOS + ". Depois de mexer, toca em Publicar alterações.</p>";
+  ecra(h);
+  $("volta").onclick = lista; $("novo").onclick = function () { form(-1); };
+  document.querySelectorAll("[data-ed]").forEach(function (b) { b.onclick = function () { form(+b.getAttribute("data-ed")); }; });
+  document.querySelectorAll("[data-ap]").forEach(function (b) { b.onclick = function () { apagar(+b.getAttribute("data-ap")); }; });
+}
+function aplicar() {
+  S.f[pre() + nomeCat()] = escCat(S.itens);
+  var cfgK = pre() + "lume.config.txt", j = {}; try { j = JSON.parse(S.f[cfgK] || "{}") || {}; } catch (e) { j = {}; }
+  if (S.f[cfgK] === undefined) { j.usar_lume = false; j.ordem = "bot-primeiro"; }
+  j.negocio = j.negocio && typeof j.negocio === "object" ? j.negocio : {};
+  var ch = S.f[cfgK] === undefined;
+  if (!j.negocio.catalogo) { j.negocio.catalogo = nomeCat(); ch = true; }
+  if (!j.negocio.nome) { j.negocio.nome = S.nome; ch = true; }
+  if (ch) S.f[cfgK] = JSON.stringify(j, null, 2);
+  S.mudou = true;
+}
+function apagar(i) {
+  var it = S.itens[i]; if (!it || !confirm('Apagar "' + it.nome + '"?')) return;
+  if (ehFoto(it.img)) { delete S.f[pre() + it.img]; S.removidos[it.img] = 1; }
+  S.itens.splice(i, 1); aplicar(); painel();
+}
+function form(i) {
+  var novo = i < 0, it = novo ? { cat: "", nome: "", preco: "", cor: "", img: "" } : S.itens[i]; if (!it) return;
+  S.foto = null; S.rem = false;
+  var cats = []; S.itens.forEach(function (x) { if (x.cat && cats.indexOf(x.cat) < 0) cats.push(x.cat); });
+  ecra('<h2>' + (novo ? "Novo produto" : "Editar produto") + '</h2><div class="cx"><label>Nome do produto</label><input type="text" id="n" maxlength="60" placeholder="ex.: Sumo de manga" value="' + esc(it.nome) + '">' +
+    '<label>Preço</label><input type="text" id="pr" maxlength="30" placeholder="ex.: 450 Kz" value="' + esc(it.preco) + '">' +
+    '<label>Categoria</label><input type="text" id="ct" maxlength="40" list="cts" placeholder="ex.: Bebidas" value="' + esc(it.cat) + '"><datalist id="cts">' + cats.map(function (c) { return '<option value="' + esc(c) + '">'; }).join("") + '</datalist>' +
+    '<label>Foto</label><div class="foto"><div class="im" id="pv">' + miniatura(it) + '</div><div class="bt"><button class="s" id="esc">Escolher da galeria</button><button class="s" id="rm">Tirar foto</button></div></div>' +
+    '<input type="file" id="fi" accept="image/*" style="display:none"><p class="nota err" id="ms"></p>' +
+    '<button class="p" id="ok">Guardar produto</button><button class="s" id="cn" style="width:100%;margin-top:10px">Cancelar</button></div>');
+  $("barra").style.display = "none";
+  var ms = function (t) { $("ms").textContent = t || ""; };
+  $("esc").onclick = function () { $("fi").click(); };
+  $("rm").onclick = function () { S.foto = null; S.rem = true; $("pv").textContent = (($("n").value || "?").charAt(0) || "?").toUpperCase(); };
+  $("fi").onchange = async function () {
+    var f = this.files && this.files[0]; this.value = ""; if (!f) return; ms("A preparar a foto...");
+    try { var d = await comprimir(f); S.foto = d; S.rem = false; $("pv").innerHTML = '<img alt="" src="' + esc(d) + '">'; ms(""); } catch (e) { ms(e.message || "Não foi possível usar esta foto."); }
+  };
+  $("cn").onclick = painel;
+  $("ok").onclick = function () {
+    var nome = limpo($("n").value, 60); if (!nome) { ms("Escreve o nome do produto."); return; }
+    if (novo && S.itens.length >= MAX_PRODUTOS) { ms("Máximo de " + MAX_PRODUTOS + " produtos."); return; }
+    var tinha = ehFoto(it.img) && dados(it.img);
+    if (S.foto && !tinha && nFotos() >= MAX_FOTOS) { ms("Máximo de " + MAX_FOTOS + " fotos. Tira a foto de outro produto primeiro."); return; }
+    var img = it.img;
+    if (S.foto) {
+      if (ehFoto(img)) { delete S.f[pre() + img]; S.removidos[img] = 1; }
+      do { img = "foto-" + Math.random().toString(36).slice(2, 8) + ".txt"; } while (S.f[pre() + img] !== undefined);
+      S.f[pre() + img] = S.foto; delete S.removidos[img];
+    } else if (S.rem) { if (ehFoto(img)) { delete S.f[pre() + img]; S.removidos[img] = 1; } img = ""; }
+    var n = { cat: limpo($("ct").value, 40) || "Produtos", nome: nome, preco: limpo($("pr").value, 30), cor: it.cor, img: img };
+    if (novo) S.itens.push(n); else S.itens[i] = n;
+    aplicar(); painel();
+  };
+}
+
+/* ---------- publicar ---------- */
+function espelharNoEditor() {   /* mesmo navegador: o editor nao pode ficar com a copia antiga */
+  try {
+    var raw = localStorage.getItem(LS_FICH); if (!raw) return;
+    var l = JSON.parse(raw);
+    Object.keys(S.f).forEach(function (k) { if (k.indexOf(pre()) === 0 && (/\.txt$/i.test(k))) l[k] = S.f[k]; });
+    Object.keys(l).forEach(function (k) { if (k.indexOf(pre() + "foto-") === 0 && S.f[k] === undefined) delete l[k]; });
+    localStorage.setItem(LS_FICH, JSON.stringify(l));
+  } catch (e) {}
+}
+async function publicar() {
+  var b = $("pub"), m = $("bmsg"); b.disabled = true; m.className = "nota"; m.textContent = "A publicar...";
+  try {
+    var bots = {}, aux = {};
+    Object.keys(S.f).forEach(function (n) { (/\.sql$/i.test(n) ? bots : aux)[n] = S.f[n]; });
+    var s1 = await post("/api/botql/conta/sincronizar", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, bots: bots, ficheiros: aux });
+    if (!s1.ok) throw new Error(s1.d.erro || "Não foi possível guardar na conta.");
+    var arq = {};
+    Object.keys(S.f).forEach(function (n) { if (/\.txt$/i.test(n) && (!S.pasta ? n.indexOf("/") === -1 : n.indexOf(S.pasta + "/") === 0)) arq[n.slice(pre().length)] = S.f[n]; });
+    Object.keys(S.removidos).forEach(function (n) { arq[n] = ""; });
+    var r = await post("/api/botql/publicar", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, nomeArquivo: S.caminho, id: S.id, nome: S.nome, sql: S.f[S.caminho], arquivos: arq });
+    if (!r.ok) {
+      if (r.d.erro === "limite_24h") throw new Error("Atingiste o limite de publicações de hoje. Tenta amanhã ou usa o Premium.");
+      throw new Error(r.d.erro || "O servidor recusou a publicação.");
+    }
+    S.removidos = {}; S.mudou = false; espelharNoEditor();
+    m.className = "nota ok"; m.textContent = "Publicado. O cliente já vê as alterações.";
+  } catch (e) { b.disabled = false; m.className = "nota err"; m.textContent = e.message || "Falhou. Tenta outra vez."; }
+}
+$("pub").onclick = publicar;
+$("sair").onclick = function () { try { localStorage.removeItem(LS_CONTA); } catch (e) {} S.conta = null; entrada(""); };
+window.addEventListener("beforeunload", function (e) { if (S.mudou) { e.preventDefault(); e.returnValue = ""; } });
+
+var c = contaLocal();
+if (c && c.codigo) entrar(c.codigo); else entrada("");
+})();
+</script>
+</body>
+</html>
