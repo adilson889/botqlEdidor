@@ -1,4 +1,4 @@
-From 74704069a8f861aed22ffd23e517cf432b432eb4 Mon Sep 17 00:00:00 2001
+From e9cda6ee90d8811e4bc6f35ceec0c19f525a7b93 Mon Sep 17 00:00:00 2001
 From: adilson889 <adilson889@users.noreply.github.com>
 Date: Sat, 12 Dec 2026 20:19:49 +0100
 Subject: [PATCH] Painel Lume: pre-visualizacao da abertura (banner) na aba
@@ -7,32 +7,10 @@ Subject: [PATCH] Painel Lume: pre-visualizacao da abertura (banner) na aba
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013mpj8CHR2KQ5eHquWJURHh
 ---
- index.html      |  4 ++--
  painel-lume.css | 16 ++++++++++++++++
  painel-lume.js  | 20 +++++++++++++++++---
- 3 files changed, 35 insertions(+), 5 deletions(-)
+ 2 files changed, 33 insertions(+), 3 deletions(-)
 
-diff --git a/index.html b/index.html
-index 6dbf8e1..4c1fdc0 100644
---- a/index.html
-+++ b/index.html
-@@ -5,7 +5,7 @@
- <meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no">
- <title>BotQL Web</title>
- <link rel=stylesheet href="app.css?v=19">
--<link rel=stylesheet href="painel-lume.css?v=2">
-+<link rel=stylesheet href="painel-lume.css?v=3">
- <link rel="manifest" href="manifest.json">
- <meta name="theme-color" content="#8B0000">
- <link rel="apple-touch-icon" href="icon-192.png">
-@@ -148,6 +148,6 @@ Sobre
- <script src=https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js></script>
- <script src=https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11/highlight.min.js></script>
- <script src="app.js?v=21"></script>
--<script src="painel-lume.js?v=2"></script>
-+<script src="painel-lume.js?v=3"></script>
- </body>
- </html>
 diff --git a/painel-lume.css b/painel-lume.css
 index fd63b96..89b2169 100644
 --- a/painel-lume.css
