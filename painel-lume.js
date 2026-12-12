@@ -41,6 +41,7 @@
       if (j.ordem === "lume-primeiro") c.ordem = j.ordem;
       if (Array.isArray(j.fallback_se)) c.fallback_se = j.fallback_se.map(String).filter(Boolean).slice(0, MAX_FRASES);
       if (typeof j.cor === "string" && /^#[0-9a-f]{6}$/i.test(j.cor)) c.cor = j.cor;
+      if (j.negocio && typeof j.negocio === "object") c.negocio = j.negocio;
     } catch (e) {}
     return c;
   }
@@ -80,6 +81,11 @@
         return '<option' + (p === E.pasta ? " selected" : "") + ">" + esc(p) + "</option>";
       }).join("") + "</select></label>";
     } else h += '<div class="pl-bot">Bot <b>' + esc(E.pasta) + "</b></div>";
+    h += '<div class="pl-abas" role="tablist">' + [["ia", "Inteligência"], ["neg", "Negócio"]].map(function (a) {
+      return '<button type="button" role="tab" class="pl-aba" data-aba="' + a[0] + '" aria-selected="' + (E.aba === a[0]) + '">' + a[1] + "</button>";
+    }).join("") + "</div>";
+    if (E.aba === "neg") { h += desenharNeg() + '<p class="pl-nota" id="pl-nota">O Lume mostra isto na sidebar do bot. O catálogo vem do ficheiro catalogo.txt.</p></div>';
+      $("folha-corpo").innerHTML = h; ligar(); ligarNeg(); return; }
 
     h += '<div class="pl-card"><div class="pl-hero"><div class="pl-hero-texto"><strong>Usar a inteligência do Lume</strong>' +
       "<span>Quando o teu bot não souber responder, o Lume ajuda com cálculos, conhecimento e mais.</span></div>" +
@@ -125,6 +131,8 @@
   }
 
   function ligar() {
+    $("folha-corpo").querySelectorAll("[data-aba]").forEach(function (b) { b.onclick = function () { E.aba = b.getAttribute("data-aba"); desenhar(); }; });
+    if (E.aba === "neg") return;
     var c = $("folha-corpo");
     $("pl-usar").onclick = function () { E.usar = !E.usar; desenhar(); };
     c.querySelectorAll("[data-ordem]").forEach(function (b) {
@@ -159,7 +167,70 @@
 
   function carregarPasta(p) {
     var f = ficheiros(), c = lerConfig(f, p);
-    E = { pasta: p, usar: c.usar_lume, ordem: c.ordem, frases: c.fallback_se, cor: c.cor };
+    E = { pasta: p, usar: c.usar_lume, ordem: c.ordem, frases: c.fallback_se, cor: c.cor, aba: "ia", neg: negInicial(c.negocio) };
+  }
+
+
+  /* ---------- aba Negocio ---------- */
+  var SECOES = [["promocao", "Promoção"], ["catalogo", "Catálogo"], ["pagamento", "Pagamento"], ["entrega", "Entrega e trocas"], ["sobre", "Sobre nós"], ["contacto", "Contacto"], ["confianca", "Confiança"]];
+  var PAGAMENTOS = ["Multicaixa", "Unitel Money", "Transferência", "Dinheiro", "Cartão", "PayPay"];
+  var REDES = ["Instagram", "Facebook", "TikTok", "Site"];
+  var DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  var CAMPOS = [["nome", "Nome do negócio", 40], ["slogan", "Frase curta", 80], ["logo", "Link do logótipo (https)", 500],
+    ["promocao", "Promoção da semana", 200], ["sobre", "Sobre nós", 600, 1], ["morada", "Morada", 160], ["horarioTexto", "Horário (texto)", 120],
+    ["whatsapp", "WhatsApp (com indicativo)", 20], ["telefone", "Telefone para ligar", 20], ["entrega", "Entrega", 300, 1], ["trocas", "Trocas e devoluções", 300, 1], ["nif", "NIF", 30]];
+  function negInicial(n) {
+    n = n && typeof n === "object" ? n : {};
+    var o = { pagamentos: Array.isArray(n.pagamentos) ? n.pagamentos.map(String) : [], ocultar: Array.isArray(n.ocultar) ? n.ocultar : [],
+      redes: {}, abre: "", fecha: "", dias: [1, 2, 3, 4, 5, 6], catalogo: typeof n.catalogo === "string" ? n.catalogo : "" };
+    CAMPOS.forEach(function (c) { o[c[0]] = typeof n[c[0]] === "string" ? n[c[0]] : ""; });
+    (Array.isArray(n.redes) ? n.redes : []).forEach(function (r) { if (r && r.nome) o.redes[r.nome] = r.url || ""; });
+    if (n.horario && typeof n.horario === "object") { o.abre = n.horario.abre || ""; o.fecha = n.horario.fecha || ""; if (Array.isArray(n.horario.dias)) o.dias = n.horario.dias; }
+    return o;
+  }
+  function negLimpo() {
+    var g = E.neg, o = {}, tem = false;
+    CAMPOS.forEach(function (c) { var v = String(g[c[0]] || "").trim(); if (v) { o[c[0]] = v; tem = true; } });
+    if (g.catalogo && g.catalogo.trim()) o.catalogo = g.catalogo.trim();
+    if (/^\d{1,2}:\d{2}$/.test(g.abre) && /^\d{1,2}:\d{2}$/.test(g.fecha)) { o.horario = { abre: g.abre, fecha: g.fecha, dias: g.dias.slice().sort() }; tem = true; }
+    if (g.pagamentos.length) { o.pagamentos = g.pagamentos; tem = true; }
+    var rs = REDES.filter(function (n) { return /^https:\/\//i.test(g.redes[n] || ""); }).map(function (n) { return { nome: n, url: g.redes[n].trim() }; });
+    if (rs.length) { o.redes = rs; tem = true; }
+    if (g.ocultar.length) o.ocultar = g.ocultar;
+    return tem ? o : null;
+  }
+  function desenharNeg() {
+    var g = E.neg, h = "";
+    h += '<div class="pl-card"><p class="pl-titulo">O teu negócio</p><div class="pl-form">' + CAMPOS.slice(0, 7).map(campo).join("") + "</div></div>";
+    h += '<div class="pl-card"><p class="pl-titulo">Horário</p><div class="pl-hr"><label>Abre<input type="time" data-neg-hr="abre" value="' + esc(g.abre) + '"></label>' +
+      '<label>Fecha<input type="time" data-neg-hr="fecha" value="' + esc(g.fecha) + '"></label></div><div class="pl-chips">' +
+      DIAS.map(function (d, i) { return '<button type="button" class="pl-sug' + (g.dias.indexOf(i) >= 0 ? " pl-sel" : "") + '" data-dia="' + i + '" aria-pressed="' + (g.dias.indexOf(i) >= 0) + '">' + d + "</button>"; }).join("") +
+      '</div><p class="pl-ajuda">Com horário, o bot mostra “Aberto até às…” ou “Fechado agora”.</p></div>';
+    h += '<div class="pl-card"><p class="pl-titulo">Contacto</p><div class="pl-form">' + CAMPOS.slice(7, 9).map(campo).join("") +
+      REDES.map(function (n) { return '<label class="pl-campo">' + n + '<input data-neg-rede="' + n + '" maxlength="300" placeholder="https://" value="' + esc(g.redes[n] || "") + '"></label>'; }).join("") + "</div></div>";
+    h += '<div class="pl-card"><p class="pl-titulo">Pagamento</p><div class="pl-chips">' + PAGAMENTOS.map(function (p) {
+      var on = g.pagamentos.indexOf(p) >= 0; return '<button type="button" class="pl-sug' + (on ? " pl-sel" : "") + '" data-pag="' + esc(p) + '" aria-pressed="' + on + '">' + esc(p) + "</button>"; }).join("") + "</div></div>";
+    h += '<div class="pl-card"><p class="pl-titulo">Entrega, trocas e confiança</p><div class="pl-form">' + CAMPOS.slice(9).map(campo).join("") + "</div></div>";
+    h += '<div class="pl-card"><p class="pl-titulo">Secções visíveis na sidebar</p>' + SECOES.map(function (x) {
+      var on = g.ocultar.indexOf(x[0]) < 0;
+      return '<div class="pl-linha"><span>' + x[1] + '</span><button type="button" class="pl-sw" data-sec="' + x[0] + '" role="switch" aria-label="' + x[1] + '" aria-checked="' + on + '"></button></div>'; }).join("") +
+      '<label class="pl-campo">Ficheiro do catálogo<input data-neg="catalogo" maxlength="60" placeholder="catalogo.txt" value="' + esc(g.catalogo) + '"></label></div>';
+    return h;
+  }
+  function campo(c) {
+    var v = esc(E.neg[c[0]] || "");
+    return '<label class="pl-campo">' + c[1] + (c[3] ? '<textarea rows="3" data-neg="' + c[0] + '" maxlength="' + c[2] + '">' + v + "</textarea>" :
+      '<input data-neg="' + c[0] + '" maxlength="' + c[2] + '" value="' + v + '">') + "</label>";
+  }
+  function ligarNeg() {
+    var c = $("folha-corpo"), g = E.neg;
+    c.querySelectorAll("[data-neg]").forEach(function (i) { i.oninput = function () { g[i.getAttribute("data-neg")] = i.value; }; });
+    c.querySelectorAll("[data-neg-hr]").forEach(function (i) { i.oninput = function () { g[i.getAttribute("data-neg-hr")] = i.value; }; });
+    c.querySelectorAll("[data-neg-rede]").forEach(function (i) { i.oninput = function () { g.redes[i.getAttribute("data-neg-rede")] = i.value; }; });
+    function alt(l, v) { var k = l.indexOf(v); if (k >= 0) l.splice(k, 1); else l.push(v); }
+    c.querySelectorAll("[data-dia]").forEach(function (b) { b.onclick = function () { alt(g.dias, +b.getAttribute("data-dia")); desenhar(); }; });
+    c.querySelectorAll("[data-pag]").forEach(function (b) { b.onclick = function () { alt(g.pagamentos, b.getAttribute("data-pag")); desenhar(); }; });
+    c.querySelectorAll("[data-sec]").forEach(function (b) { b.onclick = function () { alt(g.ocultar, b.getAttribute("data-sec")); desenhar(); }; });
   }
 
   /* ---------- guardar ---------- */
@@ -167,6 +238,7 @@
     var o = { usar_lume: E.usar, ordem: E.ordem };
     if (E.frases.length) o.fallback_se = E.frases;
     o.cor = E.cor;
+    var ng = negLimpo(); if (ng) o.negocio = ng;
     return JSON.stringify(o, null, 2);
   }
   /* Escreve o ficheiro pelo proprio editor, para o estado dele e o armazenamento ficarem iguais. */

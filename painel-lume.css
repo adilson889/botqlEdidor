@@ -71,3 +71,16 @@ body.tema-escuro .pl-op[aria-checked=true] { border-color: #E57373; box-shadow: 
 body.tema-escuro .pl-op[aria-checked=true] .pl-radio { border-color: #E57373; }
 body.tema-escuro .pl-op[aria-checked=true] .pl-radio::after { background: #E57373; }
 body.tema-escuro .pl-sw[aria-checked=true] { background: #C0392B; }
+
+/* aba Negocio */
+.pl-abas { display: flex; gap: 6px; background: var(--bg3); padding: 4px; border-radius: 12px; }
+.pl-aba { flex: 1; padding: 9px 10px; font: inherit; font-weight: bold; font-size: 14px; color: var(--muted); background: transparent; border: 0; border-radius: 9px; cursor: pointer; }
+.pl-aba[aria-selected=true] { background: var(--bg2); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.pl-form { display: grid; gap: 10px; }
+.pl-campo { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.pl-campo input, .pl-campo textarea, .pl-hr input { width: 100%; padding: 9px 10px; font: inherit; font-size: 15px; color: var(--text); background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; resize: vertical; }
+.pl-campo input:focus, .pl-campo textarea:focus, .pl-hr input:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
+.pl-hr { display: flex; gap: 10px; margin-bottom: 10px; }
+.pl-hr label { flex: 1; display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.pl-sug.pl-sel { background: var(--pl-cor, var(--r)); color: #fff; border-color: transparent; }
+.pl-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 15px; }
