@@ -41,7 +41,7 @@ a.lk{color:var(--r)}
 (function () {
 "use strict";
 var API = "https://sire-kixikila-api.vercel.app";
-var BOT_URL = "https://chat-lume.vercel.app/?id=";
+var LINK = function () { return location.origin + "/" + encodeURIComponent(S.id); };
 var LS_CONTA = "botql_editor_online_conta", LS_FICH = "botql_editor_online_ficheiros";
 var MAX_FOTOS = 20, MAX_PRODUTOS = 60, ALVO = 24000, LIMITE = 40000;
 var $ = function (i) { return document.getElementById(i); };
@@ -168,7 +168,7 @@ async function abrir(caminho) {
 }
 function painel() {
   $("barra").style.display = "block"; $("pub").disabled = !S.mudou; $("bmsg").textContent = S.mudou ? "Há alterações por publicar." : "";
-  var h = '<p class="nota"><button class="s" id="volta">‹ Os meus bots</button> <a class="lk" target="_blank" rel="noopener" href="' + BOT_URL + encodeURIComponent(S.id) + '">Abrir o meu bot</a></p>' +
+  var h = '<p class="nota"><button class="s" id="volta">‹ Os meus bots</button> <a class="lk" target="_blank" rel="noopener" href="' + LINK() + '">Abrir o meu bot</a> <button class="s" id="cplink">Copiar link do bot</button></p>' +
     '<h2>Atividade</h2><div class="num" id="num"><div><strong>-</strong><span>Mensagens</span></div><div><strong>-</strong><span>Visitas</span></div></div>' +
     '<h2>Os meus produtos</h2>';
   if (!S.itens.length) h += '<div class="cx"><p class="nota">Ainda não tens produtos. Toca em "Adicionar produto".</p></div>';
@@ -177,7 +177,8 @@ function painel() {
   });
   h += '<button class="p" id="novo">Adicionar produto</button><p class="nota">Fotos: ' + nFotos() + " de " + MAX_FOTOS + ". Depois de mexer, toca em Publicar alterações.</p>";
   ecra(h);
-  $("volta").onclick = lista; $("novo").onclick = function () { form(-1); };
+  $("volta").onclick = lista;
+  $("cplink").onclick = function () { var l = LINK(); try { navigator.clipboard.writeText(l); } catch (e) {} $("bmsg").className = "nota ok"; $("bmsg").textContent = "Link copiado: " + l; $("barra").style.display = "block"; }; $("novo").onclick = function () { form(-1); };
   document.querySelectorAll("[data-ed]").forEach(function (b) { b.onclick = function () { form(+b.getAttribute("data-ed")); }; });
   document.querySelectorAll("[data-ap]").forEach(function (b) { b.onclick = function () { apagar(+b.getAttribute("data-ap")); }; });
 }
