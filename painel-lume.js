@@ -199,8 +199,22 @@
     if (g.ocultar.length) o.ocultar = g.ocultar;
     return tem ? o : null;
   }
+  /* Pre-visualizacao da abertura: mesmo desenho do Lume (banner na cor do bot + atalhos). */
+  function bannerNeg() {
+    var g = E.neg, nome = (g.nome || "").trim() || E.pasta, ini = nome.charAt(0).toUpperCase();
+    var h = '<div class="pl-ab"><div class="pl-ab-banner"><div class="pl-ab-cab"><div class="pl-ab-logo">' + esc(ini) + '</div><div><div class="pl-ab-t">' + esc(nome) + "</div>";
+    if (g.slogan) h += '<div class="pl-ab-s">' + esc(g.slogan) + "</div>";
+    if (/^\d{1,2}:\d{2}$/.test(g.abre) && /^\d{1,2}:\d{2}$/.test(g.fecha)) h += '<div class="pl-ab-e"><i></i>Aberto até às ' + esc(g.fecha) + "</div>";
+    h += "</div></div>";
+    if (g.promocao && g.ocultar.indexOf("promocao") < 0) h += '<div class="pl-ab-p"><small>Promoção</small>' + esc(g.promocao) + "</div>";
+    h += '</div><div class="pl-ab-q">Como posso ajudar?</div><div class="pl-ab-at">';
+    ["Promoções", "Horário", "Entrega", "Pagamento"].forEach(function (t) { h += "<span>" + t + "</span>"; });
+    if (g.whatsapp) h += '<span class="pri">WhatsApp</span>';
+    return h + "</div></div>";
+  }
+  function atualizarBanner() { var b = $("pl-ab-host"); if (b) b.innerHTML = bannerNeg(); }
   function desenharNeg() {
-    var g = E.neg, h = "";
+    var g = E.neg, h = '<div class="pl-card"><p class="pl-titulo">Pré-visualização da abertura</p><div id="pl-ab-host">' + bannerNeg() + "</div></div>";
     h += '<div class="pl-card"><p class="pl-titulo">O teu negócio</p><div class="pl-form">' + CAMPOS.slice(0, 7).map(campo).join("") + "</div></div>";
     h += '<div class="pl-card"><p class="pl-titulo">Horário</p><div class="pl-hr"><label>Abre<input type="time" data-neg-hr="abre" value="' + esc(g.abre) + '"></label>' +
       '<label>Fecha<input type="time" data-neg-hr="fecha" value="' + esc(g.fecha) + '"></label></div><div class="pl-chips">' +
@@ -224,8 +238,8 @@
   }
   function ligarNeg() {
     var c = $("folha-corpo"), g = E.neg;
-    c.querySelectorAll("[data-neg]").forEach(function (i) { i.oninput = function () { g[i.getAttribute("data-neg")] = i.value; }; });
-    c.querySelectorAll("[data-neg-hr]").forEach(function (i) { i.oninput = function () { g[i.getAttribute("data-neg-hr")] = i.value; }; });
+    c.querySelectorAll("[data-neg]").forEach(function (i) { i.oninput = function () { g[i.getAttribute("data-neg")] = i.value; atualizarBanner(); }; });
+    c.querySelectorAll("[data-neg-hr]").forEach(function (i) { i.oninput = function () { g[i.getAttribute("data-neg-hr")] = i.value; atualizarBanner(); }; });
     c.querySelectorAll("[data-neg-rede]").forEach(function (i) { i.oninput = function () { g.redes[i.getAttribute("data-neg-rede")] = i.value; }; });
     function alt(l, v) { var k = l.indexOf(v); if (k >= 0) l.splice(k, 1); else l.push(v); }
     c.querySelectorAll("[data-dia]").forEach(function (b) { b.onclick = function () { alt(g.dias, +b.getAttribute("data-dia")); desenhar(); }; });
