@@ -1,0 +1,124 @@
+From 9ccdae2f4bc012b7c40f4ff4fdf4507db2038fe1 Mon Sep 17 00:00:00 2001
+From: adilson889 <adilson889@users.noreply.github.com>
+Date: Sat, 12 Dec 2026 20:35:32 +0100
+Subject: [PATCH] negocio.html: design no estilo do Lume (banner na cor do bot,
+ sem serifa, sem emojis)
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_013mpj8CHR2KQ5eHquWJURHh
+---
+ negocio.html | 57 +++++++++++++++++++++++++++++++++++-----------------
+ 1 file changed, 39 insertions(+), 18 deletions(-)
+
+diff --git a/negocio.html b/negocio.html
+index 2afb9ca..fb0f8b2 100644
+--- a/negocio.html
++++ b/negocio.html
+@@ -3,34 +3,44 @@
+ <head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+-<meta name="theme-color" content="#8B0000">
++<meta name="theme-color" content="#15803D">
+ <title>O meu negócio</title>
+ <style>
+-:root{--bg:#F4EFE9;--bg2:#fff;--bg3:#EBE5DD;--border:#DDD5CB;--text:#1A1A1A;--muted:#7A6A5E;--r:#8B0000;--ok:#2e7d32;--err:#c0392b}
++:root{--bg:#fff;--bg2:#fff;--bg3:#F2F2F2;--border:#E2E2E2;--text:#000;--muted:#5F5F5F;--r:#15803D;--ok:#15803D;--err:#c0392b}
++@media (prefers-color-scheme:dark){:root{--bg:#000;--bg2:#111;--bg3:#1A1A1A;--border:#2B2B2B;--text:#fff;--muted:#A0A0A0}}
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+-html,body{margin:0;background:var(--bg);color:var(--text);font-family:Georgia,'Times New Roman',serif}
++html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,Roboto,"Segoe UI",sans-serif}
+ #topo{background:var(--r);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+-#topo b{flex:1;letter-spacing:1px;text-transform:uppercase;font-size:15px}
+-#topo button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
++#topo b{flex:1;font-size:19px;font-weight:700}
++#topo button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+ main{max-width:640px;margin:0 auto;padding:16px 16px 110px}
+-h2{font-size:18px;color:var(--r);margin:22px 0 10px}
+-.cx{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}
+-label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+-input[type=text],input[type=password]{width:100%;padding:12px;font:inherit;font-size:16px;color:var(--text);background:var(--bg2);border:1px solid var(--border);border-radius:10px}
+-button.p{background:var(--r);color:#fff;border:0;border-radius:999px;padding:13px 20px;font:inherit;font-size:16px;cursor:pointer;width:100%;margin-top:12px}
+-button.s{background:none;border:1px solid var(--border);color:var(--text);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer}
++h2{font-size:13px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:24px 2px 10px}
++.cx{background:var(--bg2);border:1px solid var(--border);border-radius:18px;padding:14px;margin-bottom:12px}
++label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:12px 0 4px}
++input[type=text],input[type=password]{width:100%;padding:12px 14px;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:12px}
++input:focus{outline:2px solid var(--r);outline-offset:0}
++button.p{background:var(--r);color:#fff;border:0;border-radius:999px;padding:14px 20px;font:inherit;font-size:16px;font-weight:700;cursor:pointer;width:100%;margin-top:12px}
++button.s{background:transparent;border:1px solid var(--r);color:var(--r);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+ button[disabled]{opacity:.45}
+ .nota{font-size:13px;color:var(--muted);line-height:1.5}.err{color:var(--err)}.ok{color:var(--ok)}
+-.bot{display:flex;align-items:center;gap:12px;cursor:pointer}.bot b{flex:1}
+-.num{display:grid;grid-template-columns:1fr 1fr;gap:10px}.num div{background:var(--bg3);border-radius:12px;padding:12px;text-align:center}.num strong{display:block;font-size:24px;color:var(--r)}.num span{font-size:12px;color:var(--muted)}
+-.it{display:flex;gap:12px;align-items:center}.im{width:56px;height:56px;border-radius:10px;background:var(--bg3);overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:22px;color:var(--muted)}.im img{width:100%;height:100%;object-fit:cover}
++.bot{display:flex;align-items:center;gap:12px;cursor:pointer}.bot b{flex:1;font-size:17px}
++.ban{background:var(--r);background:linear-gradient(135deg,var(--r),color-mix(in srgb,var(--r) 62%,#000));color:#fff;border-radius:22px;padding:18px 16px;margin-bottom:12px}
++.ban .cab{display:flex;align-items:center;gap:14px}
++.ban .lg{flex:none;width:54px;height:54px;border-radius:16px;background:#fff;color:var(--r);font-size:24px;font-weight:800;display:flex;align-items:center;justify-content:center}
++.ban .t{font-weight:800;font-size:21px;line-height:1.15;word-break:break-word}.ban .sl{font-size:14px;margin-top:3px;color:rgba(255,255,255,.85)}
++.ban .pm{margin-top:14px;padding:11px 13px;border-radius:14px;background:rgba(255,255,255,.16);font-size:15px;font-weight:600;line-height:1.35}
++.ban .pm small{display:block;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;opacity:.8;margin-bottom:2px}
++.acc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
++.acc a.lk{background:var(--r);color:#fff;border-radius:999px;padding:9px 14px;font-size:14px;text-decoration:none}.acc button.s{padding:9px 14px}
++.num{display:grid;grid-template-columns:1fr 1fr;gap:10px}.num div{background:var(--bg3);border-radius:16px;padding:14px;text-align:center}.num strong{display:block;font-size:26px;font-weight:800;color:var(--r)}.num span{font-size:12px;font-weight:600;color:var(--muted)}
++.it{display:flex;gap:12px;align-items:center}.im{width:56px;height:56px;border-radius:14px;background:var(--bg3);overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;color:var(--muted)}.im img{width:100%;height:100%;object-fit:cover}
+ .it .inf{flex:1;min-width:0}.it .inf b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it .inf small{color:var(--muted)}
+ .ac{display:flex;flex-direction:column;gap:6px}
+ .foto{display:flex;gap:12px;align-items:center}.foto .im{width:84px;height:84px}.foto .bt{display:flex;flex-direction:column;gap:6px}
+ #barra{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--border);padding:10px 16px 14px;display:none}
+ #barra .in{max-width:640px;margin:0 auto}
+ #barra button{margin-top:0}
+-a.lk{color:var(--r)}
++a.lk{color:var(--r);font-weight:600}
+ </style>
+ </head>
+ <body>
+@@ -49,6 +59,17 @@ var S = { conta: null, f: {}, pub: {}, caminho: "", id: "", nome: "", pasta: "",
+ 
+ function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+ function limpo(t, n) { return String(t || "").replace(/[{}"\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n || 60); }
++function aplicarCor() {
++  var c = "#15803D"; try { var j = JSON.parse(S.f[pre() + "lume.config.txt"] || "{}"); if (/^#[0-9a-f]{6}$/i.test(j.cor || "")) c = j.cor; } catch (e) {}
++  document.documentElement.style.setProperty("--r", c); var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c;
++}
++function banner() {
++  var n = {}; try { n = (JSON.parse(S.f[pre() + "lume.config.txt"] || "{}").negocio) || {}; } catch (e) {}
++  var nome = n.nome || S.nome;
++  return '<div class="ban"><div class="cab"><div class="lg">' + esc((nome || "?").charAt(0).toUpperCase()) + '</div><div><div class="t">' + esc(nome) + '</div>' +
++    (n.slogan ? '<div class="sl">' + esc(n.slogan) + '</div>' : "") + '</div></div>' +
++    (n.promocao ? '<div class="pm"><small>Promoção</small>' + esc(n.promocao) + '</div>' : "") + '</div>';
++}
+ function pre() { return S.pasta ? S.pasta + "/" : ""; }
+ 
+ /* ---------- rede ---------- */
+@@ -85,7 +106,7 @@ async function entrar(codigo) {
+   lista();
+ }
+ function lista() {
+-  S.id = ""; $("barra").style.display = "none"; $("tit").textContent = "Os meus bots";
++  document.documentElement.style.removeProperty("--r"); S.id = ""; $("barra").style.display = "none"; $("tit").textContent = "Os meus bots";
+   var ks = Object.keys(S.pub).filter(function (k) { return /\.sql$/i.test(k) && S.f[k] !== undefined; });
+   if (!ks.length) { ecra('<div class="cx"><p class="nota">Ainda não tens nenhum bot publicado. Publica um no editor e volta aqui.</p></div>'); return; }
+   ecra(ks.map(function (k, i) {
+@@ -158,7 +179,7 @@ async function abrir(caminho) {
+   S.pasta = caminho.indexOf("/") > 0 ? caminho.slice(0, caminho.lastIndexOf("/")) : "";
+   S.nome = caminho.split("/").pop().replace(/\.sql$/i, "");
+   S.itens = lerCat(S.f[pre() + nomeCat()] || ""); S.mudou = false; S.removidos = {};
+-  $("tit").textContent = S.nome;
++  $("tit").textContent = S.nome; aplicarCor();
+   painel();
+   try {
+     var r = await fetch(API + "/api/botql/" + encodeURIComponent(S.id) + "/stats?deviceId=" + encodeURIComponent(S.conta.deviceId) + "&codigo=" + encodeURIComponent(S.conta.codigo));
+@@ -168,7 +189,7 @@ async function abrir(caminho) {
+ }
+ function painel() {
+   $("barra").style.display = "block"; $("pub").disabled = !S.mudou; $("bmsg").textContent = S.mudou ? "Há alterações por publicar." : "";
+-  var h = '<p class="nota"><button class="s" id="volta">‹ Os meus bots</button> <a class="lk" target="_blank" rel="noopener" href="' + LINK() + '">Abrir o meu bot</a> <button class="s" id="cplink">Copiar link do bot</button></p>' +
++  var h = banner() + '<div class="acc"><button class="s" id="volta">‹ Os meus bots</button> <a class="lk" target="_blank" rel="noopener" href="' + LINK() + '">Abrir o meu bot</a><button class="s" id="cplink">Copiar link do bot</button></div>' +
+     '<h2>Atividade</h2><div class="num" id="num"><div><strong>-</strong><span>Mensagens</span></div><div><strong>-</strong><span>Visitas</span></div></div>' +
+     '<h2>Os meus produtos</h2>';
+   if (!S.itens.length) h += '<div class="cx"><p class="nota">Ainda não tens produtos. Toca em "Adicionar produto".</p></div>';
+-- 
+2.43.0
+
