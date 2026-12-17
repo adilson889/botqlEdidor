@@ -227,7 +227,18 @@ function entrada(msg) {
     '<div class="rodape"><span>Não tens conta?</span><button type="button" id="reg">Registar aqui</button></div>' +
     '</div>');
   $("ent").onclick = function () { entrar($("cod").value.trim(), $("lembrar").checked); };
-  $("reg").onclick = function () { $("em").textContent = "Serviço indisponível."; };
+  $("reg").onclick = registar;
+}
+async function registar() {
+  var em = $("em"); em.textContent = "A criar a conta..."; $("reg").disabled = true;
+  var r; try { r = await post("/api/botql/conta/criar", {}); } catch (e) { em.textContent = "Sem ligação. Tenta outra vez."; $("reg").disabled = false; return; }
+  if (!r.ok || !r.d.codigo) { em.textContent = r.d.erro || "Não foi possível criar a conta."; $("reg").disabled = false; return; }
+  var cod = r.d.codigo;
+  ecra('<div class="login"><div class="topo"><div class="marca">' + logoHTML("B") + '</div><div class="sigla">BAB</div><div class="sub">Conta criada</div></div>' +
+    '<div class="cx" style="text-align:center"><p class="nota">Este é o teu código. É a tua senha: guarda-o (print ou nota). Sem ele não recuperas a conta.</p><div style="font-size:26px;font-weight:700;letter-spacing:2px;margin:10px 0">' + esc(cod) + '</div>' +
+    '<button class="s" id="cp-cod">Copiar código</button></div><button class="btn" id="seg"><span>Já guardei, continuar</span></button></div>');
+  $("cp-cod").onclick = function () { try { navigator.clipboard.writeText(cod); $("cp-cod").textContent = "Copiado"; } catch (e) {} };
+  $("seg").onclick = function () { entrar(cod, true); };
 }
 async function entrar(codigo, lembrar) {
   if (!codigo) { $("em").textContent = "Escreve o código."; return; }
@@ -250,11 +261,12 @@ function lista() {
   document.documentElement.style.removeProperty("--r"); document.documentElement.style.removeProperty("--rc");
   S.id = ""; $("barra").style.display = "none"; $("tit").textContent = "Os meus bots";
   var ks = Object.keys(S.pub).filter(function (k) { return /\.sql$/i.test(k) && S.f[k] !== undefined; });
-  if (!ks.length) { ecra('<div class="cx"><p class="nota">Ainda não tens nenhum bot publicado. Publica um no editor e volta aqui.</p></div>'); return; }
-  ecra(ks.map(function (k, i) {
+  var novoBtn = '<button class="p" id="nova">Criar ' + (ks.length ? "outra loja" : "a minha loja") + '</button>';
+  ecra((ks.length ? ks.map(function (k, i) {
     var n = k.split("/").pop().replace(/\.sql$/i, "");
     return '<div class="cx bot" data-i="' + i + '"><b>' + esc(n) + '</b><button class="s">Abrir</button></div>';
-  }).join(""));
+  }).join("") : '<div class="cx"><p class="nota">Ainda não tens nenhuma loja. Cria a tua em 1 minuto: responde a algumas perguntas e o assistente fica pronto.</p></div>') + novoBtn);
+  $("nova").onclick = function () { formLoja("criar"); };
   document.querySelectorAll(".bot").forEach(function (el) { el.onclick = function () { abrir(ks[+el.getAttribute("data-i")]); }; });
 }
 
@@ -356,6 +368,7 @@ function painel() {
   var h = banner() + blocoPlano() +
     '<div class="acc"><button class="s" id="volta">‹ Os meus bots</button> <a class="lk" target="_blank" rel="noopener" href="' + LINK() + '">Abrir o meu bot</a><button class="s" id="cplink">Copiar link do bot</button></div>' +
     '<h2>Atividade</h2><div class="num" id="num"><div><strong>-</strong><span>Mensagens</span></div><div><strong>-</strong><span>Visitas</span></div></div>' +
+    '<h2>Dados do negócio</h2><div class="cx"><p class="nota">Nome, WhatsApp, horário, morada, entrega, pagamento e promoção. É o que o bot usa para responder aos clientes.</p><button class="s" id="edneg">Editar dados</button></div>' +
     '<h2>Os meus produtos</h2>';
   if (!S.itens.length) h += '<div class="cx"><p class="nota">Ainda não tens produtos. Toca em "Adicionar produto".</p></div>';
   S.itens.forEach(function (it, i) {
@@ -363,7 +376,7 @@ function painel() {
   });
   h += '<button class="p" id="novo">Adicionar produto</button><p class="nota">Fotos: ' + nFotos() + " de " + MAX_FOTOS + ". Depois de mexer, toca em Publicar alterações.</p>";
   ecra(h);
-  $("volta").onclick = lista;
+  $("volta").onclick = lista; $("edneg").onclick = function () { formLoja("editar"); };
   $("cplink").onclick = function () { var l = LINK(); try { navigator.clipboard.writeText(l); } catch (e) {} $("bmsg").className = "nota ok"; $("bmsg").textContent = "Link copiado: " + l; $("barra").style.display = "block"; };
   $("novo").onclick = function () { form(-1); };
   $("btn-prem").onclick = abrirPremium;
@@ -510,11 +523,103 @@ async function publicar() {
       throw new Error(r.d.erro || "O servidor recusou a publicação.");
     }
     if (r.d.estado) aplicarEstado(r.d.estado);
+    if (r.d.id) { S.id = r.d.id; S.pub[S.caminho] = r.d.id; }
     S.removidos = {}; S.mudou = false; espelharNoEditor();
     m.className = "nota ok"; m.textContent = "Publicado. O cliente já vê as alterações.";
     painel();
   } catch (e) { b.disabled = false; m.className = "nota err"; m.textContent = e.message || "Falhou. Tenta outra vez."; }
 }
+/* ---------- criar e editar a loja (sem codigo) ---------- */
+var DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+var PAGAR = ["Dinheiro", "Multicaixa", "Transferência", "Unitel Money"];
+var CORES = ["#8B0000", "#15803D", "#1D4ED8", "#B45309", "#6D28D9", "#0F766E", "#BE185D", "#374151"];
+function slug(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30) || "loja"; }
+function nomeSeguro(t) { return String(t || "").replace(/[\\\/:*?"<>|{}\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40); }
+function lerConfig() { try { return JSON.parse(S.f[pre() + "lume.config.txt"] || "{}") || {}; } catch (e) { return {}; } }
+function numeroWA(t) { var d = String(t || "").replace(/\D/g, ""); if (/^9\d{8}$/.test(d)) d = "244" + d; return /^\d{9,15}$/.test(d) ? d : ""; }
+function textoDias(ds) {
+  ds = ds.slice().sort(function (a, b) { return a - b }); if (!ds.length) return "";
+  if (ds.length === 7) return "Todos os dias";
+  var cont = ds.every(function (d, i) { return i === 0 || d === ds[i - 1] + 1 });
+  return cont && ds.length > 2 ? DIAS[ds[0]] + " a " + DIAS[ds[ds.length - 1]] : ds.map(function (d) { return DIAS[d] }).join(", ");
+}
+function horaCurta(h) { var p = String(h).split(":"); return +p[0] + "h" + (+p[1] ? p[1] : ""); }
+function gerarSQL(v) {
+  var q = function (t) { return String(t || "").replace(/"/g, "'").replace(/[\r\n]+/g, " ") }, nm = q(v.nome);
+  var wa = v.whatsapp ? "+" + v.whatsapp : "";
+  return 'CREATE BOT "' + nm + '"\nCREATE TABLE Context() PREVENT DEFAULT\n\n' +
+    'ON START {\n    REPLY "Olá! Bem-vindo à ' + nm + '. Escreve ver catálogo para ver os produtos ou ajuda para ver o que posso fazer."\n}\n\n' +
+    'ON MESSAGE {\n    INSERT INTO Context()\n' +
+    '    WHEN CONTAINS ("tchau", "adeus", "ate logo", "até logo", "xau") {\n        REPLY "Obrigado pela visita! Volte sempre."\n    } OTHERWISE {\n' +
+    '        WHEN CONTAINS ("obrigado", "obrigada", "valeu", "obg") {\n            REPLY "De nada! Estamos ao dispor."\n        } OTHERWISE {\n' +
+    '            WHEN CONTAINS ("atendente", "humano", "vendedor", "reclamacao", "reclamação", "falar com alguem") {\n                REPLY "' + (wa ? "Fala connosco no WhatsApp: " + wa + "." : "Deixa a tua mensagem e entraremos em contacto.") + '"\n            } OTHERWISE {\n' +
+    '                WHEN CONTAINS ("ajuda", "menu", "opcoes", "opções", "o que fazes") {\n                    REPLY "Posso ajudar com: catálogo e preços, promoções, horário, localização, pagamento, entrega, trocas e pedidos. Experimenta: quero 2 de um produto."\n                } OTHERWISE {\n' +
+    '                    WHEN CONTAINS ("bom dia", "boa tarde", "boa noite", "ola", "olá", "boas") {\n                        REPLY "Olá! Bem-vindo à ' + nm + '. Em que posso ajudar?"\n                    } OTHERWISE {\n' +
+    '                        REPLY "Não percebi bem. Escreve ver catálogo ou ajuda."\n                    }\n                }\n            }\n        }\n    }\n}\n\nRUN BOT\n';
+}
+function valoresAtuais() {
+  var c = lerConfig(), n = c.negocio || {}, h = n.horario || {};
+  return { nome: n.nome || "", slogan: n.slogan || "", whatsapp: n.whatsapp || "", telefone: n.telefone || "", morada: n.morada || "", abre: h.abre || "08:00", fecha: h.fecha || "18:00",
+    dias: Array.isArray(h.dias) ? h.dias : [1, 2, 3, 4, 5, 6], entrega: n.entrega || "", pagamentos: Array.isArray(n.pagamentos) ? n.pagamentos : ["Dinheiro", "Multicaixa"], promocao: n.promocao || "", trocas: n.trocas || "", cor: /^#[0-9a-f]{6}$/i.test(c.cor || "") ? c.cor : CORES[0] };
+}
+function formLoja(modo) {
+  var v = modo === "editar" ? valoresAtuais() : { nome: "", slogan: "", whatsapp: "", telefone: "", morada: "", abre: "08:00", fecha: "18:00", dias: [1, 2, 3, 4, 5, 6], entrega: "", pagamentos: ["Dinheiro", "Multicaixa"], promocao: "", trocas: "", cor: CORES[0] };
+  var extra = v.pagamentos.filter(function (p) { return PAGAR.indexOf(p) < 0 }).join(", ");
+  var I = function (id, lab, val, ph, mx) { return '<label>' + lab + '</label><input type="text" id="' + id + '" maxlength="' + (mx || 80) + '" placeholder="' + esc(ph || "") + '" value="' + esc(val) + '">'; };
+  $("barra").style.display = "none";
+  ecra('<h2>' + (modo === "editar" ? "Dados do negócio" : "Criar a minha loja") + '</h2><div class="cx">' +
+    I("f-nome", "Nome da loja", v.nome, "ex.: Loja Kixi", 40) + I("f-slogan", "Frase curta (opcional)", v.slogan, "ex.: Moda e calçado em Luanda") +
+    I("f-wa", "WhatsApp para receber pedidos", v.whatsapp, "ex.: 923 000 000", 20) + I("f-tel", "Telefone (opcional)", v.telefone, "ex.: 923 000 000", 20) + I("f-mor", "Morada", v.morada, "ex.: Rua Principal, n.º 10, Luanda", 160) +
+    '<label>Horário</label><div style="display:flex;gap:8px;align-items:center"><input type="time" id="f-abre" value="' + esc(v.abre) + '" style="flex:1;padding:10px;font:inherit;border:1px solid var(--border);border-radius:3px;background:var(--bg);color:var(--text)"><span class="nota">às</span><input type="time" id="f-fecha" value="' + esc(v.fecha) + '" style="flex:1;padding:10px;font:inherit;border:1px solid var(--border);border-radius:3px;background:var(--bg);color:var(--text)"></div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + DIAS.map(function (d, i) { return '<label style="display:flex;align-items:center;gap:4px;margin:0;font-size:14px;color:var(--text)"><input type="checkbox" class="f-dia" value="' + i + '"' + (v.dias.indexOf(i) >= 0 ? " checked" : "") + '>' + d + '</label>'; }).join("") + '</div>' +
+    I("f-ent", "Entrega (opcional)", v.entrega, "ex.: Em Luanda em 24h por 1.500 Kz", 300) +
+    '<label>Formas de pagamento</label><div style="display:flex;flex-wrap:wrap;gap:8px">' + PAGAR.map(function (p) { return '<label style="display:flex;align-items:center;gap:4px;margin:0;font-size:14px;color:var(--text)"><input type="checkbox" class="f-pag" value="' + esc(p) + '"' + (v.pagamentos.indexOf(p) >= 0 ? " checked" : "") + '>' + esc(p) + '</label>'; }).join("") + '</div>' +
+    I("f-pagx", "Outras formas de pagamento (separadas por vírgula)", extra, "ex.: Express, Cartão", 120) +
+    I("f-promo", "Promoção (opcional)", v.promocao, "ex.: 10% de desconto em compras acima de 30.000 Kz", 200) + I("f-trocas", "Trocas (opcional)", v.trocas, "ex.: Trocas em 7 dias com o talão", 300) +
+    '<label>Cor da loja</label><div style="display:flex;flex-wrap:wrap;gap:8px" id="f-cores">' + CORES.map(function (c) { return '<button type="button" data-c="' + c + '" style="width:34px;height:34px;border-radius:3px;border:2px solid ' + (c.toLowerCase() === v.cor.toLowerCase() ? "var(--text)" : "var(--border)") + ';background:' + c + ';cursor:pointer"></button>'; }).join("") + '</div>' +
+    '<p class="nota err" id="f-ms"></p><button class="p" id="f-ok">' + (modo === "editar" ? "Guardar dados" : "Criar a minha loja") + '</button><button class="s" id="f-cn" style="width:100%;margin-top:10px">Cancelar</button></div>');
+  var cor = v.cor;
+  document.querySelectorAll("#f-cores button").forEach(function (b) { b.onclick = function () { cor = b.getAttribute("data-c"); document.querySelectorAll("#f-cores button").forEach(function (x) { x.style.borderColor = x === b ? "var(--text)" : "var(--border)"; }); }; });
+  $("f-cn").onclick = function () { if (modo === "editar") painel(); else lista(); };
+  $("f-ok").onclick = function () {
+    var ms = function (t) { $("f-ms").textContent = t; }, nome = nomeSeguro($("f-nome").value);
+    if (nome.length < 2) { ms("Escreve o nome da loja."); return; }
+    var wa = numeroWA($("f-wa").value); if (!wa) { ms("Escreve um WhatsApp válido (ex.: 923 000 000). É para onde chegam os pedidos."); return; }
+    var dias = [].slice.call(document.querySelectorAll(".f-dia:checked")).map(function (x) { return +x.value }), abre = $("f-abre").value, fecha = $("f-fecha").value;
+    if (!dias.length || !abre || !fecha) { ms("Indica os dias e a hora de abrir e fechar."); return; }
+    var pag = [].slice.call(document.querySelectorAll(".f-pag:checked")).map(function (x) { return x.value }).concat($("f-pagx").value.split(",").map(function (x) { return limpo(x, 30) }).filter(Boolean)).slice(0, 10);
+    var novo = { nome: nome, slogan: limpo($("f-slogan").value, 80), whatsapp: wa, telefone: numeroWA($("f-tel").value), morada: limpo($("f-mor").value, 160), horario: { abre: abre, fecha: fecha, dias: dias },
+      horarioTexto: textoDias(dias) + ", " + horaCurta(abre) + "-" + horaCurta(fecha), entrega: limpo($("f-ent").value, 300), pagamentos: pag, promocao: limpo($("f-promo").value, 200), trocas: limpo($("f-trocas").value, 300) };
+    Object.keys(novo).forEach(function (k) { if (novo[k] === "" || (Array.isArray(novo[k]) && !novo[k].length)) delete novo[k]; });
+    if (modo === "editar") guardarDados(novo, cor); else criarLoja(novo, cor);
+  };
+}
+function guardarDados(neg, cor) {
+  var c = lerConfig(), velho = c.negocio || {};
+  c.cor = cor; c.negocio = Object.assign({}, velho, { catalogo: velho.catalogo || "catalogo.txt" });
+  ["slogan", "telefone", "morada", "horario", "horarioTexto", "entrega", "pagamentos", "promocao", "trocas"].forEach(function (k) { delete c.negocio[k]; });
+  Object.assign(c.negocio, neg);
+  S.f[pre() + "lume.config.txt"] = JSON.stringify(c, null, 2);
+  if (c.painel === true) S.f[S.caminho] = gerarSQL(neg);
+  S.mudou = true; aplicarCor(); painel();
+}
+async function criarLoja(neg, cor) {
+  var pasta = slug(neg.nome), existe = function (p) { return Object.keys(S.f).some(function (k) { return k.indexOf(p + "/") === 0 }) }, base = pasta, i = 2;
+  while (existe(pasta)) pasta = base + "-" + (i++);
+  var caminho = pasta + "/" + neg.nome + ".sql";
+  S.pasta = pasta; S.caminho = caminho; S.nome = neg.nome; S.id = ""; S.itens = []; S.removidos = {};
+  neg.catalogo = "catalogo.txt";
+  S.f[caminho] = gerarSQL(neg);
+  S.f[pasta + "/catalogo.txt"] = "Produtos {\n}\n";
+  S.f[pasta + "/lume.config.txt"] = JSON.stringify({ painel: true, cor: cor, usar_lume: false, ordem: "bot-primeiro", negocio: neg }, null, 2);
+  S.mudou = true; aplicarCor(); $("tit").textContent = neg.nome;
+  ecra('<p class="nota">A criar a tua loja...</p>'); $("barra").style.display = "block";
+  await publicar();
+  if (S.pub[caminho]) { await abrir(caminho); return; }
+  // Falhou (limite do plano, rede...): a loja fica guardada como rascunho no painel
+  S.pub[caminho] = S.pub[caminho]; painel();
+}
+
 $("pub").onclick = publicar;
 $("sair").onclick = function () { try { localStorage.removeItem(LS_CONTA); } catch (e) {} pararPolling(); S.conta = null; S.estado = null; entrada(""); };
 window.addEventListener("beforeunload", function (e) { if (S.mudou) { e.preventDefault(); e.returnValue = ""; } });
