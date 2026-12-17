@@ -210,13 +210,13 @@ function pararPolling() { if (S.pollingId) { clearInterval(S.pollingId); S.polli
 /* ---------- ecras ---------- */
 function ecra(html) { $("m").innerHTML = html; }
 function entrada(msg) {
-  $("sair").style.display = "none"; $("barra").style.display = "none"; $("tit").textContent = "O meu negócio";
+  $("sair").style.display = "none"; $("barra").style.display = "none"; $("tit").textContent = "";
   ecra('<div class="login">' +
     '<div class="topo">' +
       '<div class="marca">' + logoHTML("B") + '</div>' +
-      '<div class="sigla">BOTQL</div>' +
-      '<div class="sub">Editor do teu negócio</div>' +
-      '<div class="sist">Entra com o código da tua conta BotQL.<br>É o mesmo código do editor.</div>' +
+      '<div class="sigla">BAB</div>' +
+      '<div class="sub">Business Assistant Bot</div>' +
+      '<div class="sist">Entra com o código da tua conta.<br></div>' +
     '</div>' +
     '<div class="ent">Entrar</div>' +
     '<div class="lab">Código da conta</div>' +
@@ -227,7 +227,7 @@ function entrada(msg) {
     '<div class="rodape"><span>Não tens conta?</span><button type="button" id="reg">Registar aqui</button></div>' +
     '</div>');
   $("ent").onclick = function () { entrar($("cod").value.trim(), $("lembrar").checked); };
-  $("reg").onclick = function () { $("em").textContent = "Abre o editor BotQL e cria a tua conta no menu \"A tua conta\"."; };
+  $("reg").onclick = function () { $("em").textContent = "Serviço indisponível."; };
 }
 async function entrar(codigo, lembrar) {
   if (!codigo) { $("em").textContent = "Escreve o código."; return; }
