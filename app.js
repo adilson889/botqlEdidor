@@ -1,5 +1,5 @@
 // =====================================================================
-// index.html — editor BotQL ONLINE.
+// editor.html — editor BotQL ONLINE (equipa). O dono abre a raiz (index.html = painel do negocio).
 //
 // Layout e UX idênticos ao editor do app (sidebar de ficheiros, menu,
 // modais, highlight de sintaxe). O que muda em relação ao app:
@@ -1510,7 +1510,7 @@ if ('serviceWorker' in navigator) {
             '<button class="part-btn"' + dis + ' onclick="partilharLinkBot(\'' + linkAttr + '\', \'' + nomeBaseAttr + '\')">Partilhar link</button>' +
             '<button class="part-btn"' + dis + ' onclick="encurtarLinkBot(\'' + linkAttr + '\')">Encurtar link</button>' +
             '<button class="part-btn pausa" id="btn-pausa-' + indice + '"' + dis + ' onclick="alternarPausaBot(\'' + nomeAttr + '\', ' + indice + ')">Pausar bot</button>' +
-            '<button class="part-btn" style="grid-column:1/-1"' + dis + ' onclick="copiarLinkBot(\'' + location.origin + '/negocio.html\')">Copiar link do painel do dono</button>' +
+            '<button class="part-btn" style="grid-column:1/-1"' + dis + ' onclick="copiarLinkBot(\'' + location.origin + '/\')">Copiar link do painel do dono</button>' +
             '</div>' +
             (publicado ? '<div class="part-link">' + escapeHtml(link) + '</div>' +
                 '<div class="part-qr">' +
