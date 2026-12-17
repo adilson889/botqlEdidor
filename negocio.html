@@ -124,10 +124,10 @@ function nomeCat() {
 function lerCat(txt) {
   var out = [], re = /([^{}]+?)\{([^}]*)\}/g, m;
   while ((m = re.exec(txt || ""))) {
-    var cat = limpo(m[1], 40), ri = /ITEM\s+"([^"]*)"((?:\s+(?:PRICE|COLOR|IMAGE)\s+"[^"]*")*)/g, x;
+    var cat = limpo(m[1], 40), ri = /ITEM\s+"([^"]*)"((?:\s+(?:PRICE|COLOR|IMAGE|DESC)\s+"[^"]*")*)/g, x;
     while ((x = ri.exec(m[2]))) {
-      var it = { cat: cat, nome: limpo(x[1], 60), preco: "", cor: "", img: "" }, rm = /(PRICE|COLOR|IMAGE)\s+"([^"]*)"/g, y;
-      while ((y = rm.exec(x[2]))) { if (y[1] === "PRICE") it.preco = limpo(y[2], 30); if (y[1] === "COLOR") it.cor = limpo(y[2], 9); if (y[1] === "IMAGE") it.img = limpo(y[2], 500); }
+      var it = { cat: cat, nome: limpo(x[1], 60), preco: "", cor: "", img: "", desc: "" }, rm = /(PRICE|COLOR|IMAGE|DESC)\s+"([^"]*)"/g, y;
+      while ((y = rm.exec(x[2]))) { if (y[1] === "PRICE") it.preco = limpo(y[2], 30); if (y[1] === "COLOR") it.cor = limpo(y[2], 9); if (y[1] === "IMAGE") it.img = limpo(y[2], 500); if (y[1] === "DESC") it.desc = limpo(y[2], 300); }
       if (it.nome) out.push(it);
     }
   }
@@ -138,7 +138,7 @@ function escCat(itens) {
   itens.forEach(function (it) { var c = it.cat || "Produtos"; if (!por[c]) { por[c] = []; ordem.push(c); } por[c].push(it); });
   return ordem.map(function (c) {
     return limpo(c, 40) + " {\n" + por[c].map(function (it) {
-      return '  ITEM "' + limpo(it.nome, 60) + '"' + (it.preco ? ' PRICE "' + limpo(it.preco, 30) + '"' : "") + (it.cor ? ' COLOR "' + limpo(it.cor, 9) + '"' : "") + (it.img ? ' IMAGE "' + limpo(it.img, 500) + '"' : "");
+      return '  ITEM "' + limpo(it.nome, 60) + '"' + (it.preco ? ' PRICE "' + limpo(it.preco, 30) + '"' : "") + (it.cor ? ' COLOR "' + limpo(it.cor, 9) + '"' : "") + (it.img ? ' IMAGE "' + limpo(it.img, 500) + '"' : "") + (it.desc ? ' DESC "' + limpo(it.desc, 300) + '"' : "");
     }).join("\n") + "\n}";
   }).join("\n\n") + "\n";
 }
@@ -220,12 +220,13 @@ function apagar(i) {
   S.itens.splice(i, 1); aplicar(); painel();
 }
 function form(i) {
-  var novo = i < 0, it = novo ? { cat: "", nome: "", preco: "", cor: "", img: "" } : S.itens[i]; if (!it) return;
+  var novo = i < 0, it = novo ? { cat: "", nome: "", preco: "", cor: "", img: "", desc: "" } : S.itens[i]; if (!it) return;
   S.foto = null; S.rem = false;
   var cats = []; S.itens.forEach(function (x) { if (x.cat && cats.indexOf(x.cat) < 0) cats.push(x.cat); });
   ecra('<h2>' + (novo ? "Novo produto" : "Editar produto") + '</h2><div class="cx"><label>Nome do produto</label><input type="text" id="n" maxlength="60" placeholder="ex.: Sumo de manga" value="' + esc(it.nome) + '">' +
     '<label>Preço</label><input type="text" id="pr" maxlength="30" placeholder="ex.: 450 Kz" value="' + esc(it.preco) + '">' +
     '<label>Categoria</label><input type="text" id="ct" maxlength="40" list="cts" placeholder="ex.: Bebidas" value="' + esc(it.cat) + '"><datalist id="cts">' + cats.map(function (c) { return '<option value="' + esc(c) + '">'; }).join("") + '</datalist>' +
+    '<label>Descrição (opcional, o bot usa-a para convencer o cliente)</label><input type="text" id="dsc" maxlength="300" placeholder="ex.: Algodão macio, tamanhos S a XL" value="' + esc(it.desc) + '">' +
     '<label>Foto</label><div class="foto"><div class="im" id="pv">' + miniatura(it) + '</div><div class="bt"><button class="s" id="esc">Escolher da galeria</button><button class="s" id="rm">Tirar foto</button></div></div>' +
     '<input type="file" id="fi" accept="image/*" style="display:none"><p class="nota err" id="ms"></p>' +
     '<button class="p" id="ok">Guardar produto</button><button class="s" id="cn" style="width:100%;margin-top:10px">Cancelar</button></div>');
@@ -249,7 +250,7 @@ function form(i) {
       do { img = "foto-" + Math.random().toString(36).slice(2, 8) + ".txt"; } while (S.f[pre() + img] !== undefined);
       S.f[pre() + img] = S.foto; delete S.removidos[img];
     } else if (S.rem) { if (ehFoto(img)) { delete S.f[pre() + img]; S.removidos[img] = 1; } img = ""; }
-    var n = { cat: limpo($("ct").value, 40) || "Produtos", nome: nome, preco: limpo($("pr").value, 30), cor: it.cor, img: img };
+    var n = { cat: limpo($("ct").value, 40) || "Produtos", nome: nome, preco: limpo($("pr").value, 30), cor: it.cor, img: img, desc: limpo($("dsc").value, 300) };
     if (novo) S.itens.push(n); else S.itens[i] = n;
     aplicar(); painel();
   };

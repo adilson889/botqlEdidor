@@ -60,13 +60,14 @@
   function lerCatalogo(txt) {
     var itens = [], re = /([^{}]+?)\{([^}]*)\}/g, m;
     while ((m = re.exec(txt || ""))) {
-      var cat = limpo(m[1], 40), ri = /ITEM\s+"([^"]*)"((?:\s+(?:PRICE|COLOR|IMAGE)\s+"[^"]*")*)/g, x;
+      var cat = limpo(m[1], 40), ri = /ITEM\s+"([^"]*)"((?:\s+(?:PRICE|COLOR|IMAGE|DESC)\s+"[^"]*")*)/g, x;
       while ((x = ri.exec(m[2]))) {
-        var it = { cat: cat, nome: limpo(x[1], 60), preco: "", cor: "", img: "" }, rm = /(PRICE|COLOR|IMAGE)\s+"([^"]*)"/g, y;
+        var it = { cat: cat, nome: limpo(x[1], 60), preco: "", cor: "", img: "", desc: "" }, rm = /(PRICE|COLOR|IMAGE|DESC)\s+"([^"]*)"/g, y;
         while ((y = rm.exec(x[2]))) {
           if (y[1] === "PRICE") it.preco = limpo(y[2], 30);
           if (y[1] === "COLOR") it.cor = limpo(y[2], 9);
           if (y[1] === "IMAGE") it.img = limpo(y[2], 500);
+          if (y[1] === "DESC") it.desc = limpo(y[2], 300);
         }
         if (it.nome) itens.push(it);
       }
@@ -83,7 +84,7 @@
     return ordem.map(function (c) {
       return limpo(c, 40) + " {\n" + por[c].map(function (it) {
         return '  ITEM "' + limpo(it.nome, 60) + '"' + (it.preco ? ' PRICE "' + limpo(it.preco, 30) + '"' : "") +
-          (it.cor ? ' COLOR "' + limpo(it.cor, 9) + '"' : "") + (it.img ? ' IMAGE "' + limpo(it.img, 500) + '"' : "");
+          (it.cor ? ' COLOR "' + limpo(it.cor, 9) + '"' : "") + (it.img ? ' IMAGE "' + limpo(it.img, 500) + '"' : "") + (it.desc ? ' DESC "' + limpo(it.desc, 300) + '"' : "");
       }).join("\n") + "\n}";
     }).join("\n\n") + "\n";
   }
@@ -224,7 +225,7 @@
   }
 
   function formulario(i) {
-    var novo = i < 0, it = novo ? { cat: "", nome: "", preco: "", cor: "", img: "" } : E.itens[i];
+    var novo = i < 0, it = novo ? { cat: "", nome: "", preco: "", cor: "", img: "", desc: "" } : E.itens[i];
     if (!it) return;
     E.edit = i; E.foto = null; E.removerFoto = false;
     var cats = []; E.itens.forEach(function (x) { if (x.cat && cats.indexOf(x.cat) < 0) cats.push(x.cat); });
@@ -232,6 +233,7 @@
       '<div><label>Preço</label><input type="text" id="pp-preco" maxlength="30" placeholder="ex.: 450 Kz" value="' + esc(it.preco) + '"></div>' +
       '<div><label>Categoria</label><input type="text" id="pp-cat" maxlength="40" list="pp-cats" placeholder="ex.: Bebidas" value="' + esc(it.cat) + '"><datalist id="pp-cats">' +
       cats.map(function (c) { return '<option value="' + esc(c) + '">'; }).join("") + "</datalist></div>" +
+      '<div><label>Descrição (opcional, o bot usa-a para convencer o cliente)</label><input type="text" id="pp-desc" maxlength="300" placeholder="ex.: Algodão macio, tamanhos S a XL" value="' + esc(it.desc) + '"></div>' +
       '<div><label>Foto</label><div class="pp-foto"><div class="pp-img" id="pp-prev">' + miniatura(it) + '</div><div class="pp-bts">' +
       '<button type="button" id="pp-esc">Escolher da galeria</button><button type="button" id="pp-rem">Tirar foto</button></div></div>' +
       '<input type="file" id="pp-file" accept="image/*" style="display:none"></div>' +
@@ -263,7 +265,7 @@
         if (ehFoto(img)) delete F()[E.pasta + "/" + img];
         img = "";
       }
-      var novoIt = { cat: limpo($("pp-cat").value, 40) || "Produtos", nome: nome, preco: limpo($("pp-preco").value, 30), cor: it.cor, img: img };
+      var novoIt = { cat: limpo($("pp-cat").value, 40) || "Produtos", nome: nome, preco: limpo($("pp-preco").value, 30), cor: it.cor, img: img, desc: limpo($("pp-desc").value, 300) };
       if (novo) E.itens.push(novoIt); else E.itens[i] = novoIt;
       gravar(); lista();
     };
