@@ -221,19 +221,39 @@
       DIAS.map(function (d, i) { return '<button type="button" class="pl-sug' + (g.dias.indexOf(i) >= 0 ? " pl-sel" : "") + '" data-dia="' + i + '" aria-pressed="' + (g.dias.indexOf(i) >= 0) + '">' + d + "</button>"; }).join("") +
       '</div><p class="pl-ajuda">Com horário, o bot mostra “Aberto até às…” ou “Fechado agora”.</p></div>';
     h += '<div class="pl-card"><p class="pl-titulo">Contacto</p><div class="pl-form">' + CAMPOS.slice(7, 9).map(campo).join("") +
-      REDES.map(function (n) { return '<label class="pl-campo">' + n + '<input data-neg-rede="' + n + '" maxlength="300" placeholder="https://" value="' + esc(g.redes[n] || "") + '"></label>'; }).join("") + "</div></div>";
+      REDES.map(function (n) { return '<label class="pl-campo">' + n + grupo("link", '<input data-neg-rede="' + n + '" maxlength="300" placeholder="https://" value="' + esc(g.redes[n] || "") + '">') + "</label>"; }).join("") + "</div></div>";
     h += '<div class="pl-card"><p class="pl-titulo">Pagamento</p><div class="pl-chips">' + PAGAMENTOS.map(function (p) {
       var on = g.pagamentos.indexOf(p) >= 0; return '<button type="button" class="pl-sug' + (on ? " pl-sel" : "") + '" data-pag="' + esc(p) + '" aria-pressed="' + on + '">' + esc(p) + "</button>"; }).join("") + "</div></div>";
     h += '<div class="pl-card"><p class="pl-titulo">Entrega, trocas e confiança</p><div class="pl-form">' + CAMPOS.slice(9).map(campo).join("") + "</div></div>";
     h += '<div class="pl-card"><p class="pl-titulo">Secções visíveis na sidebar</p>' + SECOES.map(function (x) {
       var on = g.ocultar.indexOf(x[0]) < 0;
       return '<div class="pl-linha"><span>' + x[1] + '</span><button type="button" class="pl-sw" data-sec="' + x[0] + '" role="switch" aria-label="' + x[1] + '" aria-checked="' + on + '"></button></div>'; }).join("") +
-      '<label class="pl-campo">Ficheiro do catálogo<input data-neg="catalogo" maxlength="60" placeholder="catalogo.txt" value="' + esc(g.catalogo) + '"></label></div>';
+      '<label class="pl-campo">Ficheiro do catálogo' + grupo("catalogo", '<input data-neg="catalogo" maxlength="60" placeholder="catalogo.txt" value="' + esc(g.catalogo) + '">') + '</label></div>';
     return h;
+  }
+  /* icones dos campos (desenhos fixos; o texto do dono entra sempre escapado) */
+  var IC = {
+    nome: '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/>',
+    slogan: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.5A8 8 0 1 1 21 12z"/>',
+    logo: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/>',
+    promocao: '<path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.2"/>',
+    sobre: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    morada: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    horarioTexto: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    whatsapp: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.5A8 8 0 1 1 21 12z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-2-2l.8-1-1-2z"/>',
+    telefone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+    entrega: '<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+    trocas: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
+    nif: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>',
+    catalogo: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>'
+  };
+  function grupo(chave, interior) {
+    return IC[chave] ? '<div class="pl-grupo"><span class="pl-ic"><svg viewBox="0 0 24 24" aria-hidden="true">' + IC[chave] + "</svg></span>" + interior + "</div>" : interior;
   }
   function campo(c) {
     var v = esc(E.neg[c[0]] || "");
-    return '<label class="pl-campo">' + c[1] + (c[3] ? '<textarea rows="3" data-neg="' + c[0] + '" maxlength="' + c[2] + '">' + v + "</textarea>" :
+    return '<label class="pl-campo">' + c[1] + grupo(c[0], c[3] ? '<textarea rows="3" data-neg="' + c[0] + '" maxlength="' + c[2] + '">' + v + "</textarea>" :
       '<input data-neg="' + c[0] + '" maxlength="' + c[2] + '" value="' + v + '">') + "</label>";
   }
   function ligarNeg() {
@@ -291,7 +311,7 @@
       if (!ok) { b.disabled = false; var n = $("pl-nota"); if (n) n.textContent = "Não foi possível guardar. Tenta outra vez."; return; }
       folha.classList.add("show", "folha-cheia");
       var n2 = $("pl-nota");
-      if (n2) { n2.className = "pl-nota pl-ok"; n2.textContent = "Guardado ✓"; }
+      if (n2) { n2.className = "pl-nota pl-ok"; n2.textContent = "Guardado"; }
       setTimeout(function () { fecharFolha(); }, 650);
     };
     desenhar();

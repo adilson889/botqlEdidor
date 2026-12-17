@@ -100,3 +100,28 @@ body.tema-escuro .pl-sw[aria-checked=true] { background: #C0392B; }
 .pl-ab-at { display: flex; flex-wrap: wrap; gap: 8px; }
 .pl-ab-at span { font-size: 14px; font-weight: 600; border: 1px solid var(--r); color: var(--r); border-radius: 999px; padding: 7px 13px; }
 .pl-ab-at .pri { background: var(--r); color: #fff; }
+
+/* ===== Estilo limpo (painel do dono): fundo neutro, bordas finas, icones e uma so cor.
+   A pre-visualizacao da abertura (.pl-ab, .pl-m) fica como esta: copia o que o cliente ve no chat. ===== */
+.pl-card { background: transparent; border-radius: 8px; }
+.pl-estado { background: transparent; border: 1px solid var(--border); border-radius: 6px; }
+.pl-op { background: transparent; border: 1px solid var(--border); border-radius: 8px; }
+.pl-op[aria-checked=true] { background: transparent; border-color: var(--r); box-shadow: none; }
+body.tema-escuro .pl-op[aria-checked=true] { box-shadow: none; }
+.pl-chip { background: transparent; border: 1px solid var(--border); border-radius: 6px; }
+.pl-sug { border: 1px solid var(--border); border-radius: 6px; }
+.pl-sug.pl-sel { background: transparent; color: var(--text); border-color: var(--r); box-shadow: inset 0 0 0 1px var(--r); }
+.pl-abas { background: none; padding: 0; gap: 0; border-radius: 0; border-bottom: 1px solid var(--border); }
+.pl-aba { border-radius: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.pl-aba[aria-selected=true] { background: none; box-shadow: none; color: var(--text); border-bottom-color: var(--r); }
+.pl-campo input, .pl-campo textarea, .pl-hr input { background: transparent; border: 1px solid var(--border); border-radius: 6px; }
+.pl-add input { background: transparent; border-radius: 6px; }
+.pl-add button { border-radius: 6px; }
+.pl-bot select { background: transparent; border-radius: 6px; }
+.pl-grupo { display: flex; align-items: stretch; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.pl-grupo .pl-ic { flex: none; width: 44px; display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--border); color: var(--muted); }
+.pl-grupo .pl-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pl-campo .pl-grupo input, .pl-campo .pl-grupo textarea { flex: 1; min-width: 0; border: 0; border-radius: 0; }
+.pl-grupo textarea { resize: vertical; }
+.pl-grupo:focus-within { border-color: var(--r); }
+.pl-campo .pl-grupo input:focus, .pl-campo .pl-grupo textarea:focus { outline: none; }
