@@ -40,6 +40,8 @@ button[disabled]{opacity:.45}
 #barra{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--border);padding:10px 16px 14px;display:none}
 #barra .in{max-width:640px;margin:0 auto}
 #barra button{margin-top:0}
+.bar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}.bar i{display:block;height:10px;background:var(--r);border-radius:2px;min-width:2px}.bar span{flex:none;width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}.bar b{flex:none;font-weight:600}
+.dias{display:flex;align-items:flex-end;gap:6px;height:90px;margin:8px 0 4px}.dias div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}.dias i{display:block;width:100%;background:var(--r);border-radius:2px 2px 0 0;min-height:2px}.dias small{font-size:11px;color:var(--muted);margin-top:3px}
 a.lk{color:var(--r);font-weight:600}
 </style>
 </head>
@@ -186,11 +188,35 @@ async function abrir(caminho) {
     var d = await r.json(), s = d && d.stats; var el = $("num");
     if (s && el) el.innerHTML = [[s.recebidas, "Mensagens"], [s.visitantes, "Visitas"], [s.likes, "Gostei"], [s.dislikes, "Não gostei"]].map(function (x) { return "<div><strong>" + (+x[0] || 0) + "</strong><span>" + x[1] + "</span></div>"; }).join("");
   } catch (e) {}
+  try {
+    var r2 = await fetch(API + "/api/botql/" + encodeURIComponent(S.id) + "/pedidos?deviceId=" + encodeURIComponent(S.conta.deviceId) + "&codigo=" + encodeURIComponent(S.conta.codigo));
+    var d2 = await r2.json(); if (d2 && d2.pedidos) pedidos(d2.pedidos); else if ($("ped")) $("ped").innerHTML = '<p class="nota">Sem dados de pedidos.</p>';
+  } catch (e) { if ($("ped")) $("ped").innerHTML = '<p class="nota">Não foi possível carregar os pedidos.</p>'; }
+}
+function kz(v) { return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " Kz"; }
+function pedidos(p) {
+  var el = $("ped"); if (!el) return;
+  if (!p.pedidos) { el.innerHTML = '<p class="nota">Ainda não há pedidos. Aparecem aqui quando um cliente envia o pedido pelo WhatsApp.</p>'; return; }
+  var dias = [], sem = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"], prod = {}, n7 = 0, v7 = 0, pd = p.por_dia || {};
+  for (var i = 6; i >= 0; i--) {
+    var dt = new Date(Date.now() - i * 864e5), k = dt.toISOString().slice(0, 10), x = pd[k] || { pedidos: 0, total: 0, p: {} };
+    dias.push({ l: sem[dt.getUTCDay()], n: x.pedidos }); n7 += x.pedidos; v7 += x.total;
+    Object.keys(x.p || {}).forEach(function (nm) { prod[nm] = (prod[nm] || 0) + x.p[nm]; });
+  }
+  var mx = Math.max.apply(null, dias.map(function (d) { return d.n })) || 1;
+  var top = Object.keys(prod).sort(function (a, b) { return prod[b] - prod[a] }).slice(0, 5), mp = top.length ? prod[top[0]] : 1;
+  var h = '<div class="num"><div><strong>' + n7 + '</strong><span>Pedidos (7 dias)</span></div><div><strong>' + kz(v7) + '</strong><span>Valor (7 dias)</span></div></div>' +
+    '<h2 style="font-size:15px">Pedidos por dia</h2><div class="dias">' + dias.map(function (d) { return '<div><i style="height:' + Math.round(d.n / mx * 100) + '%"></i><small>' + d.l + ' ' + d.n + '</small></div>' }).join("") + '</div>';
+  h += '<h2 style="font-size:15px">Mais pedidos</h2>' + (top.length ? top.map(function (nm) { return '<div class="bar"><span>' + esc(nm) + '</span><i style="width:' + Math.max(4, Math.round(prod[nm] / mp * 55)) + '%"></i><b>' + prod[nm] + '</b></div>' }).join("") : '<p class="nota">Nenhum pedido nos últimos 7 dias.</p>');
+  var ul = (p.ultimos || []).slice(0, 5);
+  if (ul.length) h += '<h2 style="font-size:15px">Últimos pedidos</h2>' + ul.map(function (u) { var q = new Date(u.quando); return '<p class="nota" style="margin:6px 0">' + q.toLocaleDateString("pt-PT") + " " + q.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" }) + " · " + esc(u.itens.map(function (i) { return i.qtd + " x " + i.nome }).join(", ")) + " · <b>" + kz(u.total) + "</b></p>" }).join("");
+  el.innerHTML = h;
 }
 function painel() {
   $("barra").style.display = "block"; $("pub").disabled = !S.mudou; $("bmsg").textContent = S.mudou ? "Há alterações por publicar." : "";
   var h = banner() + '<div class="acc"><button class="s" id="volta">‹ Os meus bots</button> <a class="lk" target="_blank" rel="noopener" href="' + LINK() + '">Abrir o meu bot</a><button class="s" id="cplink">Copiar link do bot</button></div>' +
     '<h2>Atividade</h2><div class="num" id="num"><div><strong>-</strong><span>Mensagens</span></div><div><strong>-</strong><span>Visitas</span></div></div>' +
+    '<h2>Pedidos</h2><div class="cx" id="ped"><p class="nota">A carregar...</p></div>' +
     '<h2>Os meus produtos</h2>';
   if (!S.itens.length) h += '<div class="cx"><p class="nota">Ainda não tens produtos. Toca em "Adicionar produto".</p></div>';
   S.itens.forEach(function (it, i) {
