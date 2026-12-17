@@ -545,17 +545,32 @@ function textoDias(ds) {
 }
 function horaCurta(h) { var p = String(h).split(":"); return +p[0] + "h" + (+p[1] ? p[1] : ""); }
 function gerarSQL(v) {
-  var q = function (t) { return String(t || "").replace(/"/g, "'").replace(/[\r\n]+/g, " ") }, nm = q(v.nome);
-  var wa = v.whatsapp ? "+" + v.whatsapp : "";
-  return 'CREATE BOT "' + nm + '"\nCREATE TABLE Context() PREVENT DEFAULT\n\n' +
-    'ON START {\n    REPLY "Olá! Bem-vindo à ' + nm + '. Escreve ver catálogo para ver os produtos ou ajuda para ver o que posso fazer."\n}\n\n' +
-    'ON MESSAGE {\n    INSERT INTO Context()\n' +
-    '    WHEN CONTAINS ("tchau", "adeus", "ate logo", "até logo", "xau") {\n        REPLY "Obrigado pela visita! Volte sempre."\n    } OTHERWISE {\n' +
-    '        WHEN CONTAINS ("obrigado", "obrigada", "valeu", "obg") {\n            REPLY "De nada! Estamos ao dispor."\n        } OTHERWISE {\n' +
-    '            WHEN CONTAINS ("atendente", "humano", "vendedor", "reclamacao", "reclamação", "falar com alguem") {\n                REPLY "' + (wa ? "Fala connosco no WhatsApp: " + wa + "." : "Deixa a tua mensagem e entraremos em contacto.") + '"\n            } OTHERWISE {\n' +
-    '                WHEN CONTAINS ("ajuda", "menu", "opcoes", "opções", "o que fazes") {\n                    REPLY "Posso ajudar com: catálogo e preços, promoções, horário, localização, pagamento, entrega, trocas e pedidos. Experimenta: quero 2 de um produto."\n                } OTHERWISE {\n' +
-    '                    WHEN CONTAINS ("bom dia", "boa tarde", "boa noite", "ola", "olá", "boas") {\n                        REPLY "Olá! Bem-vindo à ' + nm + '. Em que posso ajudar?"\n                    } OTHERWISE {\n' +
-    '                        REPLY "Não percebi bem. Escreve ver catálogo ou ajuda."\n                    }\n                }\n            }\n        }\n    }\n}\n\nRUN BOT\n';
+  var q = function (t) { return String(t || "").replace(/"/g, "'").replace(/[\r\n]+/g, " ").trim() }, nm = q(v.nome);
+  var wa = v.whatsapp ? "+" + v.whatsapp : "", tel = v.telefone ? "+" + v.telefone : "";
+  var zap = wa ? "WhatsApp: " + wa + "." : "Deixa a tua mensagem e entraremos em contacto.";
+  var kw = function (a) { return a.map(function (x) { return '"' + x + '"' }).join(", ") };
+  var R = [
+    [["tchau", "adeus", "ate logo", "até logo", "ate amanha", "até amanhã", "xau"], "Obrigado pela visita! Volte sempre."],
+    [["obrigado", "obrigada", "valeu", "obg"], "De nada! Estamos ao dispor."],
+    [["atendente", "humano", "vendedor", "reclamacao", "reclamação", "falar com alguem"], "Vou passar-te a um colaborador. " + zap],
+    [["ajuda", "menu", "opcoes", "opções", "o que fazes"], "Posso ajudar com: produtos e preços, promoções, horário, localização, pagamento, entrega, encomendas e trocas. Para pedir, escreve por exemplo: quero 2 de um produto."],
+    [["preco", "preço", "quanto custa", "valor", "catalogo", "catálogo", "produto", "vendem"], null],
+    [["promocao", "promoção", "desconto", "oferta", "saldo"], v.promocao ? "Promoção: " + q(v.promocao) : "De momento não temos promoções. Escreve catálogo para ver os preços."],
+    [["horario", "horário", "abre", "fecha", "aberto"], v.horarioTexto ? "Horário: " + q(v.horarioTexto) + "." : "Fala connosco no WhatsApp para saber o horário."],
+    [["onde", "morada", "localizacao", "localização", "endereco", "endereço", "como chegar"], v.morada ? "Estamos em " + q(v.morada) + "." : "Fala connosco para saber onde estamos. " + zap],
+    [["pagar", "pagamento", "multicaixa", "transferencia", "transferência", "cartao", "cartão", "unitel money"], v.pagamentos && v.pagamentos.length ? "Aceitamos " + v.pagamentos.map(q).join(", ") + "." : "Fala connosco para combinar o pagamento. " + zap],
+    [["entrega", "entregam", "frete", "envio", "domicilio"], v.entrega ? q(v.entrega) : "Fala connosco para combinar a entrega. " + zap],
+    [["troca", "devolucao", "devolução", "devolver", "garantia"], v.trocas ? q(v.trocas) : "Fala connosco para saber sobre trocas. " + zap],
+    [["encomenda", "comprar", "reservar", "quero"], "Ótimo! Diz-me o produto e a quantidade (por exemplo: quero 2 de um produto) ou encomenda pelo WhatsApp. " + zap],
+    [["contacto", "telefone", "whatsapp", "numero", "número"], (wa ? "WhatsApp: " + wa : "") + (wa && tel ? " · " : "") + (tel ? "Telefone: " + tel : "") + (wa || tel ? "." : "Deixa a tua mensagem e entraremos em contacto.")],
+    [["bom dia", "boa tarde", "boa noite", "ola", "olá", "boas"], "Olá! Bem-vindo à " + nm + ". Em que posso ajudar?"]
+  ];
+  function ninho(i, pad) {
+    if (i === R.length) return pad + 'REPLY "Não percebi bem. Escreve ajuda para ver o que posso fazer."';
+    var corpo = R[i][1] === null ? pad + "    SHOW CATALOG(catalogo.txt)" : pad + '    REPLY "' + q(R[i][1]) + '"';
+    return pad + "WHEN CONTAINS (" + kw(R[i][0]) + ") {\n" + corpo + "\n" + pad + "} OTHERWISE {\n" + ninho(i + 1, pad + "    ") + "\n" + pad + "}";
+  }
+  return 'CREATE BOT "' + nm + '"\nCREATE TABLE Context() PREVENT DEFAULT\n\nON START {\n    REPLY "Olá! Bem-vindo à ' + nm + '. Escreve ajuda para ver o que posso fazer."\n}\n\nON MESSAGE {\n    INSERT INTO Context()\n' + ninho(0, "    ") + "\n}\n\nRUN BOT\n";
 }
 function valoresAtuais() {
   var c = lerConfig(), n = c.negocio || {}, h = n.horario || {};
