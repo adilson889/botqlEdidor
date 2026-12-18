@@ -619,14 +619,40 @@ function gerarSQL(v) {
 function valoresAtuais() {
   var c = lerConfig(), n = c.negocio || {}, h = n.horario || {};
   return { nome: n.nome || "", slogan: n.slogan || "", whatsapp: n.whatsapp || "", telefone: n.telefone || "", morada: n.morada || "", abre: h.abre || "08:00", fecha: h.fecha || "18:00",
-    dias: Array.isArray(h.dias) ? h.dias : [1, 2, 3, 4, 5, 6], entrega: n.entrega || "", pagamentos: Array.isArray(n.pagamentos) ? n.pagamentos : ["Dinheiro", "Multicaixa"], promocao: n.promocao || "", trocas: n.trocas || "", cor: /^#[0-9a-f]{6}$/i.test(c.cor || "") ? c.cor : CORES[0] };
+    dias: Array.isArray(h.dias) ? h.dias : [1, 2, 3, 4, 5, 6], entrega: n.entrega || "", pagamentos: Array.isArray(n.pagamentos) ? n.pagamentos : ["Dinheiro", "Multicaixa"], promocao: n.promocao || "", trocas: n.trocas || "", cor: /^#[0-9a-f]{6}$/i.test(c.cor || "") ? c.cor : CORES[0], nif: n.nif || "", logo: n.logo || "" };
 }
+function comprimirLogo(file) {
+  return new Promise(function (ok, falha) {
+    var r = new FileReader();
+    r.onerror = function () { falha(new Error("Não foi possível ler a imagem.")); };
+    r.onload = function () {
+      var im = new Image();
+      im.onerror = function () { falha(new Error("Esta imagem não pode ser usada.")); };
+      im.onload = function () {
+        var melhor = "", passos = [[320, .85], [256, .75], [200, .65], [160, .55]];
+        for (var i = 0; i < passos.length; i++) {
+          var e = Math.min(1, passos[i][0] / Math.max(im.width, im.height)), c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(im.width * e)); c.height = Math.max(1, Math.round(im.height * e));
+          c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+          var d = c.toDataURL("image/webp", passos[i][1]); if (d.indexOf("data:image/webp") !== 0) d = c.toDataURL("image/png");
+          if (!melhor || d.length < melhor.length) melhor = d; if (d.length <= 30000) break;
+        }
+        if (melhor.length > 60000) falha(new Error("O logotipo é muito pesado. Usa uma imagem mais simples.")); else ok(melhor);
+      };
+      im.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+function logoAtual() { var f = S.f[pre() + "logo.txt"], t = typeof f === "string" ? f.trim() : ""; return /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(t) ? t : ""; }
 function formLoja(modo) {
-  var v = modo === "editar" ? valoresAtuais() : { nome: "", slogan: "", whatsapp: "", telefone: "", morada: "", abre: "08:00", fecha: "18:00", dias: [1, 2, 3, 4, 5, 6], entrega: "", pagamentos: ["Dinheiro", "Multicaixa"], promocao: "", trocas: "", cor: CORES[0] };
+  var v = modo === "editar" ? valoresAtuais() : { nome: "", slogan: "", whatsapp: "", telefone: "", morada: "", abre: "08:00", fecha: "18:00", dias: [1, 2, 3, 4, 5, 6], entrega: "", pagamentos: ["Dinheiro", "Multicaixa"], promocao: "", trocas: "", cor: CORES[0], nif: "", logo: "" };
   var I = function (id, lab, val, ph, mx) { return '<label>' + lab + '</label><input type="text" id="' + id + '" maxlength="' + (mx || 80) + '" placeholder="' + esc(ph || "") + '" value="' + esc(val) + '">'; };
+  var logo = modo === "editar" ? logoAtual() : "", logoMudou = false;
   $("barra").style.display = "none";
   ecra('<h2>' + (modo === "editar" ? "Dados do negócio" : "Criar a minha loja") + '</h2><div class="cx">' +
-    I("f-nome", "Nome da loja", v.nome, "ex.: Loja Kixi", 40) + I("f-slogan", "Frase curta (opcional)", v.slogan, "ex.: Moda e calçado em Luanda") +
+    '<label>Logotipo (opcional)</label><div class="foto"><div class="im" id="f-lg">' + (logo ? '<img alt="" src="' + esc(logo) + '">' : "Logo") + '</div><div class="bt"><button type="button" class="s" id="f-lg-esc">Escolher imagem</button><button type="button" class="s" id="f-lg-rm">Remover</button></div></div><input type="file" id="f-lg-fi" accept="image/*" style="display:none">' +
+    I("f-nome", "Nome da loja", v.nome, "ex.: Loja Kixi", 40) + I("f-nif", "NIF (opcional, aparece na fatura)", v.nif, "ex.: 5000000000", 20) + I("f-slogan", "Frase curta (opcional)", v.slogan, "ex.: Moda e calçado em Luanda") +
     I("f-wa", "WhatsApp para receber pedidos", v.whatsapp, "ex.: 923 000 000", 20) + I("f-tel", "Telefone (opcional)", v.telefone, "ex.: 923 000 000", 20) + I("f-mor", "Morada", v.morada, "ex.: Rua Principal, n.º 10, Luanda", 160) +
     '<label>Horário</label><div style="display:flex;gap:8px;align-items:center"><input type="time" id="f-abre" value="' + esc(v.abre) + '" style="flex:1;padding:10px;font:inherit;border:1px solid var(--border);border-radius:3px;background:var(--bg);color:var(--text)"><span class="nota">às</span><input type="time" id="f-fecha" value="' + esc(v.fecha) + '" style="flex:1;padding:10px;font:inherit;border:1px solid var(--border);border-radius:3px;background:var(--bg);color:var(--text)"></div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + DIAS.map(function (d, i) { return '<label style="display:flex;align-items:center;gap:4px;margin:0;font-size:14px;color:var(--text)"><input type="checkbox" class="f-dia" value="' + i + '"' + (v.dias.indexOf(i) >= 0 ? " checked" : "") + '>' + d + '</label>'; }).join("") + '</div>' +
@@ -635,6 +661,12 @@ function formLoja(modo) {
     '<label>Cor da loja</label><div style="display:flex;flex-wrap:wrap;gap:8px" id="f-cores">' + CORES.map(function (c) { return '<button type="button" data-c="' + c + '" style="width:34px;height:34px;border-radius:3px;border:2px solid ' + (c.toLowerCase() === v.cor.toLowerCase() ? "var(--text)" : "var(--border)") + ';background:' + c + ';cursor:pointer"></button>'; }).join("") + '</div>' +
     '<p class="nota err" id="f-ms"></p><button class="p" id="f-ok">' + (modo === "editar" ? "Guardar dados" : "Criar a minha loja") + '</button><button class="s" id="f-cn" style="width:100%;margin-top:10px">Cancelar</button></div>');
   var cor = v.cor;
+  $("f-lg-esc").onclick = function () { $("f-lg-fi").click(); };
+  $("f-lg-rm").onclick = function () { logo = ""; logoMudou = true; $("f-lg").textContent = "Logo"; };
+  $("f-lg-fi").onchange = async function () {
+    var f = this.files && this.files[0]; this.value = ""; if (!f) return; $("f-ms").textContent = "A preparar o logotipo...";
+    try { logo = await comprimirLogo(f); logoMudou = true; $("f-lg").innerHTML = '<img alt="" src="' + esc(logo) + '">'; $("f-ms").textContent = ""; } catch (e) { $("f-ms").textContent = e.message || "Não foi possível usar esta imagem."; }
+  };
   document.querySelectorAll("#f-cores button").forEach(function (b) { b.onclick = function () { cor = b.getAttribute("data-c"); document.querySelectorAll("#f-cores button").forEach(function (x) { x.style.borderColor = x === b ? "var(--text)" : "var(--border)"; }); }; });
   $("f-cn").onclick = function () { if (modo === "editar") painel(); else lista(); };
   $("f-ok").onclick = function () {
@@ -644,26 +676,28 @@ function formLoja(modo) {
     var dias = [].slice.call(document.querySelectorAll(".f-dia:checked")).map(function (x) { return +x.value }), abre = $("f-abre").value, fecha = $("f-fecha").value;
     if (!dias.length || !abre || !fecha) { ms("Indica os dias e a hora de abrir e fechar."); return; }
         var novo = { nome: nome, slogan: limpo($("f-slogan").value, 80), whatsapp: wa, telefone: numeroWA($("f-tel").value), morada: limpo($("f-mor").value, 160), horario: { abre: abre, fecha: fecha, dias: dias },
-      horarioTexto: textoDias(dias) + ", " + horaCurta(abre) + "-" + horaCurta(fecha), entrega: limpo($("f-ent").value, 300), promocao: limpo($("f-promo").value, 200), trocas: limpo($("f-trocas").value, 300) };
+      horarioTexto: textoDias(dias) + ", " + horaCurta(abre) + "-" + horaCurta(fecha), entrega: limpo($("f-ent").value, 300), promocao: limpo($("f-promo").value, 200), trocas: limpo($("f-trocas").value, 300), nif: limpo($("f-nif").value, 20) };
     Object.keys(novo).forEach(function (k) { if (novo[k] === "" || (Array.isArray(novo[k]) && !novo[k].length)) delete novo[k]; });
-    if (modo === "editar") guardarDados(novo, cor); else criarLoja(novo, cor);
+    if (modo === "editar") guardarDados(novo, cor, logoMudou ? logo : null, logoMudou); else criarLoja(novo, cor, logo);
   };
 }
-function guardarDados(neg, cor) {
+function guardarDados(neg, cor, logo, logoMudou) {
   var c = lerConfig(), velho = c.negocio || {};
   c.cor = cor; c.negocio = Object.assign({}, velho, { catalogo: velho.catalogo || "catalogo.txt" });
-  ["slogan", "telefone", "morada", "horario", "horarioTexto", "entrega", "promocao", "trocas"].forEach(function (k) { delete c.negocio[k]; });
+  ["slogan", "telefone", "morada", "horario", "horarioTexto", "entrega", "promocao", "trocas", "nif"].forEach(function (k) { delete c.negocio[k]; });
   Object.assign(c.negocio, neg);
+  if (logoMudou) { if (logo) { S.f[pre() + "logo.txt"] = logo; c.negocio.logo = "logo.txt"; } else { S.f[pre() + "logo.txt"] = ""; delete c.negocio.logo; if (S.pub[S.caminho]) S.removidos["logo.txt"] = 1; } }
   S.f[pre() + "lume.config.txt"] = JSON.stringify(c, null, 2);
   if (c.painel === true) S.f[S.caminho] = gerarSQL(neg);
   S.mudou = true; aplicarCor(); painel();
 }
-async function criarLoja(neg, cor) {
+async function criarLoja(neg, cor, logo) {
   var pasta = slug(neg.nome), existe = function (p) { return Object.keys(S.f).some(function (k) { return k.indexOf(p + "/") === 0 }) }, base = pasta, i = 2;
   while (existe(pasta)) pasta = base + "-" + (i++);
   var caminho = pasta + "/" + neg.nome + ".sql";
   S.pasta = pasta; S.caminho = caminho; S.nome = neg.nome; S.id = ""; S.itens = []; S.removidos = {}; S.pag = [];
   neg.catalogo = "catalogo.txt";
+  if (logo) { S.f[pasta + "/logo.txt"] = logo; neg.logo = "logo.txt"; }
   S.f[caminho] = gerarSQL(neg);
   S.f[pasta + "/catalogo.txt"] = "Produtos {\n}\n";
   S.f[pasta + "/lume.config.txt"] = JSON.stringify({ painel: true, cor: cor, usar_lume: false, ordem: "bot-primeiro", negocio: neg }, null, 2);
