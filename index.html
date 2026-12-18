@@ -57,6 +57,7 @@ a.lk{color:var(--text);font-weight:600}
 .link-btn{background:transparent;border:0;color:var(--text);font:inherit;font-size:13px;font-weight:600;text-decoration:underline;cursor:pointer;padding:0}
 
 /* ---------- premium (folha) ---------- */
+.cod{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--border);border-radius:3px;padding:9px 12px;margin-top:12px;background:var(--bg)}.cod small{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}.cod code{font-size:15px;font-weight:600;letter-spacing:.5px;word-break:break-all}.cod button{flex:none;margin:0;width:auto}
 #prem-overlay,#mod-overlay{position:fixed;inset:0;background:rgba(247,247,247,.88);display:none;z-index:50;align-items:center;justify-content:center;padding:16px}
 #mod-overlay{z-index:60}#mod-overlay.show{display:flex}
 #mod-caixa{background:var(--bg);border:1px solid var(--border);border-radius:4px;width:100%;max-width:360px;padding:18px 16px;box-shadow:none}
@@ -166,11 +167,16 @@ function logoDono(n, inicial) {
   if (!src && /^https:\/\//.test((n && n.logo) || "")) src = n.logo;
   return src ? '<img alt="" src="' + esc(src) + '">' : esc(inicial || "?");
 }
+function copiarCodigo(b) { try { navigator.clipboard.writeText(S.conta.codigo); } catch (e) {} if (b) { b.textContent = "Copiado"; setTimeout(function () { b.textContent = "Copiar"; }, 1500); } }
+function blocoCodigo(banner) {
+  if (!S.conta || !S.conta.codigo) return "";
+  return '<div class="cod' + (banner ? " cod-b" : "") + '"><div><small>Código da conta</small><code>' + esc(S.conta.codigo) + '</code></div><button type="button" class="s" onclick="copiarCodigo(this)">Copiar</button></div>';
+}
 function banner() {
   var n = {}; try { n = (JSON.parse(S.f[pre() + "lume.config.txt"] || "{}").negocio) || {}; } catch (e) {}
   var nome = n.nome || S.nome;
   return '<div class="ban"><div class="cab"><div class="lg">' + logoDono(n, (nome || "?").charAt(0).toUpperCase()) + '</div><div><div class="t">' + esc(nome) + '</div>' +
-    (n.slogan ? '<div class="sl">' + esc(n.slogan) + '</div>' : "") + '</div></div>' +
+    (n.slogan ? '<div class="sl">' + esc(n.slogan) + '</div>' : "") + '</div></div>' + blocoCodigo(true) +
     (n.promocao ? '<div class="pm"><small>Promoção</small>' + esc(n.promocao) + '</div>' : "") + '</div>';
 }
 function pre() { return S.pasta ? S.pasta + "/" : ""; }
@@ -284,7 +290,7 @@ function lista() {
   ecra((ks.length ? ks.map(function (k, i) {
     var n = k.split("/").pop().replace(/\.sql$/i, "");
     return '<div class="cx bot" data-i="' + i + '"><b>' + esc(n) + '</b><button class="s">Abrir</button></div>';
-  }).join("") : '<div class="cx"><p class="nota">Ainda não tens nenhuma loja. Cria a tua em 1 minuto: responde a algumas perguntas e o assistente fica pronto.</p></div>') + novoBtn);
+  }).join("") + blocoCodigo(false) : '<div class="cx"><p class="nota">Ainda não tens nenhuma loja. Cria a tua em 1 minuto: responde a algumas perguntas e o assistente fica pronto.</p></div>') + novoBtn);
   $("nova").onclick = function () { formLoja("criar"); };
   document.querySelectorAll(".bot").forEach(function (el) { el.onclick = function () { abrir(ks[+el.getAttribute("data-i")]); }; });
 }
@@ -497,6 +503,7 @@ function painel() {
     '<h2>Link e QR code</h2>' + blocoLink() + '<h2>Estado do bot</h2><div class="cx" id="estado"><p class="nota">A carregar...</p></div><h2>Atividade</h2><div class="num" id="num"><div><strong>-</strong><span>Mensagens</span></div><div><strong>-</strong><span>Visitas</span></div></div>' +
     '<div id="resumo"></div><h2>Dados do negócio</h2><div class="cx"><p class="nota">Nome, WhatsApp, horário, morada, entrega, pagamento e promoção. É o que o bot usa para responder aos clientes.</p><button class="s" id="edneg">Editar dados</button></div>' +
     '<h2>Respostas do bot</h2>' + faqLista() + '<h2>Formas de pagamento</h2>' + pagLista() +
+    '<h2>Conta</h2><div class="cx">' + blocoCodigo(false).replace('margin-top:12px','') + '<p class="nota">Guarda este código. É a única forma de entrares na tua conta noutro telemóvel. Não o partilhes com ninguém.</p></div>' +
     '<h2>Os meus produtos</h2>';
   if (!S.itens.length) h += '<div class="cx"><p class="nota">Ainda não tens produtos. Toca em "Adicionar produto".</p></div>';
   S.itens.forEach(function (it, i) {
