@@ -619,7 +619,7 @@ function gerarSQL(v) {
 function valoresAtuais() {
   var c = lerConfig(), n = c.negocio || {}, h = n.horario || {};
   return { nome: n.nome || "", slogan: n.slogan || "", whatsapp: n.whatsapp || "", telefone: n.telefone || "", morada: n.morada || "", abre: h.abre || "08:00", fecha: h.fecha || "18:00",
-    dias: Array.isArray(h.dias) ? h.dias : [1, 2, 3, 4, 5, 6], entrega: n.entrega || "", pagamentos: Array.isArray(n.pagamentos) ? n.pagamentos : ["Dinheiro", "Multicaixa"], promocao: n.promocao || "", trocas: n.trocas || "", cor: /^#[0-9a-f]{6}$/i.test(c.cor || "") ? c.cor : CORES[0], nif: n.nif || "", logo: n.logo || "" };
+    dias: Array.isArray(h.dias) ? h.dias : [1, 2, 3, 4, 5, 6], entrega: n.entrega || "", pagamentos: Array.isArray(n.pagamentos) ? n.pagamentos : ["Dinheiro", "Multicaixa"], promocao: n.promocao || "", trocas: n.trocas || "", cor: /^#[0-9a-f]{6}$/i.test(c.cor || "") ? c.cor : CORES[0], nif: n.nif || "", logo: n.logo || "", redes: redesMapa(n.redes) };
 }
 function comprimirLogo(file) {
   return new Promise(function (ok, falha) {
@@ -646,13 +646,13 @@ function comprimirLogo(file) {
 }
 function logoAtual() { var f = S.f[pre() + "logo.txt"], t = typeof f === "string" ? f.trim() : ""; return /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(t) ? t : ""; }
 function formLoja(modo) {
-  var v = modo === "editar" ? valoresAtuais() : { nome: "", slogan: "", whatsapp: "", telefone: "", morada: "", abre: "08:00", fecha: "18:00", dias: [1, 2, 3, 4, 5, 6], entrega: "", pagamentos: ["Dinheiro", "Multicaixa"], promocao: "", trocas: "", cor: CORES[0], nif: "", logo: "" };
+  var v = modo === "editar" ? valoresAtuais() : { nome: "", slogan: "", whatsapp: "", telefone: "", morada: "", abre: "08:00", fecha: "18:00", dias: [1, 2, 3, 4, 5, 6], entrega: "", pagamentos: ["Dinheiro", "Multicaixa"], redes: {}, promocao: "", trocas: "", cor: CORES[0], nif: "", logo: "" };
   var I = function (id, lab, val, ph, mx) { return '<label>' + lab + '</label><input type="text" id="' + id + '" maxlength="' + (mx || 80) + '" placeholder="' + esc(ph || "") + '" value="' + esc(val) + '">'; };
   var logo = modo === "editar" ? logoAtual() : "", logoMudou = false;
   $("barra").style.display = "none";
   ecra('<h2>' + (modo === "editar" ? "Dados do negócio" : "Criar a minha loja") + '</h2><div class="cx">' +
     '<label>Logotipo (opcional)</label><div class="foto"><div class="im" id="f-lg">' + (logo ? '<img alt="" src="' + esc(logo) + '">' : "Logo") + '</div><div class="bt"><button type="button" class="s" id="f-lg-esc">Escolher imagem</button><button type="button" class="s" id="f-lg-rm">Remover</button></div></div><input type="file" id="f-lg-fi" accept="image/*" style="display:none">' +
-    I("f-nome", "Nome da loja", v.nome, "ex.: Loja Kixi", 40) + I("f-nif", "NIF (opcional, aparece na fatura)", v.nif, "ex.: 5000000000", 20) + I("f-slogan", "Frase curta (opcional)", v.slogan, "ex.: Moda e calçado em Luanda") +
+    I("f-nome", "Nome da loja", v.nome, "ex.: Loja Kixi", 40) + I("f-nif", "NIF (opcional, aparece na fatura)", v.nif, "ex.: 5000000000", 20) + REDES.map(function (x) { return I("f-r-" + x[0], x[1] + " (opcional)", (v.redes && v.redes[x[0]]) || "", "@utilizador ou link", 200); }).join("") + I("f-slogan", "Frase curta (opcional)", v.slogan, "ex.: Moda e calçado em Luanda") +
     I("f-wa", "WhatsApp para receber pedidos", v.whatsapp, "ex.: 923 000 000", 20) + I("f-tel", "Telefone (opcional)", v.telefone, "ex.: 923 000 000", 20) + I("f-mor", "Morada", v.morada, "ex.: Rua Principal, n.º 10, Luanda", 160) +
     '<label>Horário</label><div style="display:flex;gap:8px;align-items:center"><input type="time" id="f-abre" value="' + esc(v.abre) + '" style="flex:1;padding:10px;font:inherit;border:1px solid var(--border);border-radius:3px;background:var(--bg);color:var(--text)"><span class="nota">às</span><input type="time" id="f-fecha" value="' + esc(v.fecha) + '" style="flex:1;padding:10px;font:inherit;border:1px solid var(--border);border-radius:3px;background:var(--bg);color:var(--text)"></div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + DIAS.map(function (d, i) { return '<label style="display:flex;align-items:center;gap:4px;margin:0;font-size:14px;color:var(--text)"><input type="checkbox" class="f-dia" value="' + i + '"' + (v.dias.indexOf(i) >= 0 ? " checked" : "") + '>' + d + '</label>'; }).join("") + '</div>' +
@@ -676,15 +676,18 @@ function formLoja(modo) {
     var dias = [].slice.call(document.querySelectorAll(".f-dia:checked")).map(function (x) { return +x.value }), abre = $("f-abre").value, fecha = $("f-fecha").value;
     if (!dias.length || !abre || !fecha) { ms("Indica os dias e a hora de abrir e fechar."); return; }
         var novo = { nome: nome, slogan: limpo($("f-slogan").value, 80), whatsapp: wa, telefone: numeroWA($("f-tel").value), morada: limpo($("f-mor").value, 160), horario: { abre: abre, fecha: fecha, dias: dias },
-      horarioTexto: textoDias(dias) + ", " + horaCurta(abre) + "-" + horaCurta(fecha), entrega: limpo($("f-ent").value, 300), promocao: limpo($("f-promo").value, 200), trocas: limpo($("f-trocas").value, 300), nif: limpo($("f-nif").value, 20) };
+      horarioTexto: textoDias(dias) + ", " + horaCurta(abre) + "-" + horaCurta(fecha), entrega: limpo($("f-ent").value, 300), promocao: limpo($("f-promo").value, 200), trocas: limpo($("f-trocas").value, 300), nif: limpo($("f-nif").value, 20), redes: REDES.map(function (x) { var u = redeUrl(x, $("f-r-" + x[0]).value); return u ? { nome: x[1], url: u } : null; }).filter(Boolean) };
     Object.keys(novo).forEach(function (k) { if (novo[k] === "" || (Array.isArray(novo[k]) && !novo[k].length)) delete novo[k]; });
     if (modo === "editar") guardarDados(novo, cor, logoMudou ? logo : null, logoMudou); else criarLoja(novo, cor, logo);
   };
 }
+var REDES = [["instagram", "Instagram", "https://instagram.com/"], ["facebook", "Facebook", "https://facebook.com/"], ["tiktok", "TikTok", "https://tiktok.com/@"]];
+function redesMapa(l) { var m = {}; (Array.isArray(l) ? l : []).forEach(function (r) { REDES.forEach(function (x) { if (r && r.nome === x[1]) m[x[0]] = r.url; }); }); return m; }
+function redeUrl(x, t) { t = String(t || "").trim(); if (!t) return ""; if (/^https:\/\//i.test(t)) return t.slice(0, 200); t = t.replace(/^@/, "").replace(/[^A-Za-z0-9._-]/g, ""); return t ? x[2] + t : ""; }
 function guardarDados(neg, cor, logo, logoMudou) {
   var c = lerConfig(), velho = c.negocio || {};
   c.cor = cor; c.negocio = Object.assign({}, velho, { catalogo: velho.catalogo || "catalogo.txt" });
-  ["slogan", "telefone", "morada", "horario", "horarioTexto", "entrega", "promocao", "trocas", "nif"].forEach(function (k) { delete c.negocio[k]; });
+  ["slogan", "telefone", "morada", "horario", "horarioTexto", "entrega", "promocao", "trocas", "nif", "redes"].forEach(function (k) { delete c.negocio[k]; });
   Object.assign(c.negocio, neg);
   if (logoMudou) { if (logo) { S.f[pre() + "logo.txt"] = logo; c.negocio.logo = "logo.txt"; } else { S.f[pre() + "logo.txt"] = ""; delete c.negocio.logo; if (S.pub[S.caminho]) S.removidos["logo.txt"] = 1; } }
   S.f[pre() + "lume.config.txt"] = JSON.stringify(c, null, 2);
