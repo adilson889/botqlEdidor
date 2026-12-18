@@ -352,8 +352,72 @@ async function abrir(caminho) {
     var r = await getJSON("/api/botql/" + encodeURIComponent(S.id) + "/stats?deviceId=" + encodeURIComponent(S.conta.deviceId) + "&codigo=" + encodeURIComponent(S.conta.codigo));
     var s = r.d && r.d.stats, el = $("num");
     if (s && el) el.innerHTML = [[s.recebidas, "Mensagens"], [s.visitantes, "Visitas"], [s.likes, "Gostei"], [s.dislikes, "Não gostei"]].map(function (x) { return "<div><strong>" + (+x[0] || 0) + "</strong><span>" + x[1] + "</span></div>"; }).join("");
+    resumoExtra(r.d || {});
   } catch (e) {}
 }
+/* ---------- link, QR code, estado e origem dos clientes ---------- */
+function blocoLink() {
+  return '<div class="cx"><label>Link da tua loja</label><input type="text" id="lk-url" readonly value="' + esc(LINK()) + '">' +
+    '<label>Origem do anúncio (opcional)</label><input type="text" id="lk-or" maxlength="24" placeholder="ex.: anuncio1, instagram, panfleto">' +
+    '<p class="nota">Cria um link por anúncio. Depois vês quantas visitas e pedidos vieram de cada um.</p>' +
+    '<div class="acc" style="margin:0"><button class="s" id="lk-cp">Copiar link</button><button class="s" id="lk-qr">Ver QR code</button></div></div>';
+}
+function linkOrigem() {
+  var o = String(($("lk-or") || {}).value || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24);
+  return LINK() + (o ? "?origem=" + o : "");
+}
+function carregarQR(ok) {
+  if (window.qrcode) return ok();
+  var sc = document.createElement("script"); sc.src = "qrcode.js"; sc.onload = ok; sc.onerror = function () { $("bmsg").textContent = "Não foi possível gerar o QR code."; };
+  document.head.appendChild(sc);
+}
+function mostrarQR() {
+  var url = linkOrigem();
+  carregarQR(function () {
+    var q = window.qrcode(0, "M"); q.addData(url); q.make();
+    var n = q.getModuleCount(), tam = 8, m = 4, W = (n + 2 * m) * tam, cv = document.createElement("canvas"); cv.width = cv.height = W;
+    var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, W, W); cx.fillStyle = "#000";
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) cx.fillRect((c + m) * tam, (r + m) * tam, tam, tam);
+    var png = cv.toDataURL("image/png"), o = $("mod-overlay"), cb = $("mod-caixa");
+    cb.innerHTML = '<h3>QR code da loja</h3><p style="margin-bottom:10px;word-break:break-all">' + esc(url) + '</p><img alt="QR code" src="' + png + '" style="width:100%;max-width:280px;display:block;margin:0 auto 14px;border:1px solid var(--border)">' +
+      '<div class="bs"><button type="button" class="s" id="mod-n">Fechar</button><a class="p" id="qr-dl" download="qr-loja.png" href="' + png + '" style="flex:1;text-align:center;padding:11px 0;text-decoration:none;color:var(--text);background:var(--bg2);border:1px solid var(--border);border-radius:3px;display:block">Baixar</a></div>';
+    var f = function () { o.classList.remove("show"); };
+    $("mod-n").onclick = f; o.onclick = function (e) { if (e.target === o) f(); };
+    o.classList.add("show");
+  });
+}
+function ligarLink() {
+  $("lk-cp").onclick = function () { var l = linkOrigem(); try { navigator.clipboard.writeText(l); } catch (e) {} $("bmsg").className = "nota ok"; $("bmsg").textContent = "Link copiado: " + l; $("barra").style.display = "block"; };
+  $("lk-qr").onclick = mostrarQR;
+  $("lk-or").oninput = function () { $("lk-url").value = linkOrigem(); };
+}
+async function resumoExtra(d) {
+  var est = $("estado"); if (!est) return;
+  var pausado = !!d.pausado;
+  est.innerHTML = '<div class="plano"><div><span class="tag' + (pausado ? "" : " ativo") + '">' + (pausado ? "Pausado" : "Online") + '</span><div class="nota" style="margin-top:6px">' + (pausado ? "O bot mostra uma mensagem de indisponível aos clientes." : "O bot está a atender os clientes.") + '</div></div><button class="s" id="bt-pausa">' + (pausado ? "Retomar" : "Pausar") + '</button></div>';
+  $("bt-pausa").onclick = function () {
+    var b = this; b.disabled = true;
+    post("/api/botql/" + encodeURIComponent(S.id) + "/pausar", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, pausado: !pausado }).then(function (r) {
+      if (r.d && r.d.sucesso) { d.pausado = !pausado; resumoExtra(d); } else { b.disabled = false; $("bmsg").textContent = "Não foi possível alterar o estado."; }
+    }).catch(function () { b.disabled = false; $("bmsg").textContent = "Sem ligação. Tenta outra vez."; });
+  };
+  var rs = $("resumo"); if (!rs) return;
+  try {
+    var r = await getJSON("/api/botql/" + encodeURIComponent(S.id) + "/pedidos?deviceId=" + encodeURIComponent(S.conta.deviceId) + "&codigo=" + encodeURIComponent(S.conta.codigo));
+    var p = (r.d && r.d.pedidos) || {}, st = d.stats || {}, kz = function (n) { return (+n || 0).toLocaleString("pt-PT") + " Kz"; };
+    var top = Object.keys(p.produtos || {}).sort(function (a, b) { return p.produtos[b] - p.produtos[a]; }).slice(0, 3);
+    var h = '<h2>Pedidos</h2><div class="num"><div><strong>' + (+p.pedidos || 0) + '</strong><span>Pedidos enviados</span></div><div><strong>' + kz(p.total) + '</strong><span>Valor total</span></div></div>';
+    if (top.length) h += '<div class="cx"><p class="nota"><b>Mais pedidos:</b> ' + top.map(function (n) { return esc(n) + " (" + p.produtos[n] + ")"; }).join(", ") + '</p></div>';
+    var oa = st.origens || {}, op = p.origens || {}, ks = Object.keys(Object.assign({}, oa, op));
+    if (ks.length) {
+      ks.sort(function (a, b) { return ((oa[b] || {}).visitas || 0) - ((oa[a] || {}).visitas || 0); });
+      h += '<h2>De onde vieram</h2><div class="cx"><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;border:1px solid var(--border);padding:6px">Origem</th><th style="border:1px solid var(--border);padding:6px">Visitas</th><th style="border:1px solid var(--border);padding:6px">Pedidos</th></tr>' +
+        ks.map(function (k) { return '<tr><td style="border:1px solid var(--border);padding:6px">' + esc(k) + '</td><td style="border:1px solid var(--border);padding:6px;text-align:center">' + ((oa[k] || {}).visitas || 0) + '</td><td style="border:1px solid var(--border);padding:6px;text-align:center">' + ((op[k] || {}).pedidos || 0) + '</td></tr>'; }).join("") + '</table></div>';
+    }
+    rs.innerHTML = h;
+  } catch (e) {}
+}
+
 function blocoPlano() {
   var ativo = premiumAtivo();
   var restam = restam24h();
@@ -379,8 +443,8 @@ function painel() {
   $("bmsg").textContent = S.premPendente ? "Pedido de Premium pendente." : (restam24h() === 0 && !premiumAtivo() ? "Sem publicações disponíveis hoje." : (S.mudou ? "Há alterações por publicar." : ""));
   var h = banner() + blocoPlano() +
     '<div class="acc"><button class="s" id="volta">‹ Os meus bots</button> <a class="lk" target="_blank" rel="noopener" href="' + LINK() + '">Abrir o meu bot</a><button class="s" id="cplink">Copiar link do bot</button></div>' +
-    '<h2>Atividade</h2><div class="num" id="num"><div><strong>-</strong><span>Mensagens</span></div><div><strong>-</strong><span>Visitas</span></div></div>' +
-    '<h2>Dados do negócio</h2><div class="cx"><p class="nota">Nome, WhatsApp, horário, morada, entrega, pagamento e promoção. É o que o bot usa para responder aos clientes.</p><button class="s" id="edneg">Editar dados</button></div>' +
+    '<h2>Link e QR code</h2>' + blocoLink() + '<h2>Estado do bot</h2><div class="cx" id="estado"><p class="nota">A carregar...</p></div><h2>Atividade</h2><div class="num" id="num"><div><strong>-</strong><span>Mensagens</span></div><div><strong>-</strong><span>Visitas</span></div></div>' +
+    '<div id="resumo"></div><h2>Dados do negócio</h2><div class="cx"><p class="nota">Nome, WhatsApp, horário, morada, entrega, pagamento e promoção. É o que o bot usa para responder aos clientes.</p><button class="s" id="edneg">Editar dados</button></div>' +
     '<h2>Respostas do bot</h2>' + faqLista() + '<h2>Formas de pagamento</h2>' + pagLista() +
     '<h2>Os meus produtos</h2>';
   if (!S.itens.length) h += '<div class="cx"><p class="nota">Ainda não tens produtos. Toca em "Adicionar produto".</p></div>';
@@ -389,7 +453,7 @@ function painel() {
   });
   h += '<button class="p" id="novo">Adicionar produto</button><p class="nota">Fotos: ' + nFotos() + " de " + MAX_FOTOS + ". Depois de mexer, toca em Publicar alterações.</p>";
   ecra(h);
-  $("volta").onclick = lista; $("edneg").onclick = function () { formLoja("editar"); }; pagLigar(); faqLigar();
+  $("volta").onclick = lista; $("edneg").onclick = function () { formLoja("editar"); }; pagLigar(); faqLigar(); ligarLink();
   $("cplink").onclick = function () { var l = LINK(); try { navigator.clipboard.writeText(l); } catch (e) {} $("bmsg").className = "nota ok"; $("bmsg").textContent = "Link copiado: " + l; $("barra").style.display = "block"; };
   $("novo").onclick = function () { form(-1); };
   $("btn-prem").onclick = abrirPremium;
