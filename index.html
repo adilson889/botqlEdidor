@@ -332,7 +332,7 @@ async function abrir(caminho) {
   S.caminho = caminho; S.id = S.pub[caminho];
   S.pasta = caminho.indexOf("/") > 0 ? caminho.slice(0, caminho.lastIndexOf("/")) : "";
   S.nome = caminho.split("/").pop().replace(/\.sql$/i, "");
-  S.itens = lerCat(S.f[pre() + nomeCat()] || ""); S.mudou = false; S.removidos = {};
+  S.itens = lerCat(S.f[pre() + nomeCat()] || ""); S.mudou = false; S.removidos = {}; S.pag = pagLer();
   $("tit").textContent = S.nome; aplicarCor();
   await sincronizarEstado();
   painel();
@@ -369,6 +369,7 @@ function painel() {
     '<div class="acc"><button class="s" id="volta">‹ Os meus bots</button> <a class="lk" target="_blank" rel="noopener" href="' + LINK() + '">Abrir o meu bot</a><button class="s" id="cplink">Copiar link do bot</button></div>' +
     '<h2>Atividade</h2><div class="num" id="num"><div><strong>-</strong><span>Mensagens</span></div><div><strong>-</strong><span>Visitas</span></div></div>' +
     '<h2>Dados do negócio</h2><div class="cx"><p class="nota">Nome, WhatsApp, horário, morada, entrega, pagamento e promoção. É o que o bot usa para responder aos clientes.</p><button class="s" id="edneg">Editar dados</button></div>' +
+    '<h2>Formas de pagamento</h2>' + pagLista() +
     '<h2>Os meus produtos</h2>';
   if (!S.itens.length) h += '<div class="cx"><p class="nota">Ainda não tens produtos. Toca em "Adicionar produto".</p></div>';
   S.itens.forEach(function (it, i) {
@@ -376,7 +377,7 @@ function painel() {
   });
   h += '<button class="p" id="novo">Adicionar produto</button><p class="nota">Fotos: ' + nFotos() + " de " + MAX_FOTOS + ". Depois de mexer, toca em Publicar alterações.</p>";
   ecra(h);
-  $("volta").onclick = lista; $("edneg").onclick = function () { formLoja("editar"); };
+  $("volta").onclick = lista; $("edneg").onclick = function () { formLoja("editar"); }; pagLigar();
   $("cplink").onclick = function () { var l = LINK(); try { navigator.clipboard.writeText(l); } catch (e) {} $("bmsg").className = "nota ok"; $("bmsg").textContent = "Link copiado: " + l; $("barra").style.display = "block"; };
   $("novo").onclick = function () { form(-1); };
   $("btn-prem").onclick = abrirPremium;
@@ -529,6 +530,49 @@ async function publicar() {
     painel();
   } catch (e) { b.disabled = false; m.className = "nota err"; m.textContent = e.message || "Falhou. Tenta outra vez."; }
 }
+
+/* ---------- formas de pagamento (cartoes) ---------- */
+function pagLer() { return lerCat(S.f[pre() + "pagamentos.txt"] || ""); }
+function pagLista() {
+  var l = S.pag || [];
+  return '<div class="cx"><p class="nota">Cada forma de pagamento é um cartão. Quando o cliente toca nele, o bot mostra estes dados e pede o comprovativo.</p>' +
+    (l.length ? l.map(function (p, i) { return '<div class="it" style="margin:8px 0"><div class="inf"><b>' + esc(p.nome) + '</b><small>' + esc(p.desc || "Sem dados") + '</small></div><div class="ac"><button class="s" data-pe="' + i + '">Editar</button><button class="s" data-pa="' + i + '">Apagar</button></div></div>'; }).join("") : '<p class="nota">Ainda não adicionaste nenhuma.</p>') +
+    '<button class="s" id="pnovo" style="margin-top:8px">Adicionar forma de pagamento</button></div>';
+}
+function pagLigar() {
+  if ($("pnovo")) $("pnovo").onclick = function () { formPag(-1); };
+  document.querySelectorAll("[data-pe]").forEach(function (b) { b.onclick = function () { formPag(+b.getAttribute("data-pe")); }; });
+  document.querySelectorAll("[data-pa]").forEach(function (b) { b.onclick = function () { var i = +b.getAttribute("data-pa"); if (S.pag[i] && confirm('Apagar "' + S.pag[i].nome + '"?')) { S.pag.splice(i, 1); pagGuardar(); painel(); } }; });
+}
+function pagGuardar() {
+  S.f[pre() + "pagamentos.txt"] = S.pag.length ? escCat(S.pag.map(function (p) { return { cat: "Pagamentos", nome: p.nome, desc: p.desc }; })) : "Pagamentos {\n}\n";
+  var c = lerConfig(); c.negocio = c.negocio && typeof c.negocio === "object" ? c.negocio : {};
+  c.negocio.pagamentosArquivo = "pagamentos.txt";
+  if (S.pag.length) c.negocio.pagamentos = S.pag.map(function (p) { return p.nome; }).slice(0, 10); else delete c.negocio.pagamentos;
+  S.f[pre() + "lume.config.txt"] = JSON.stringify(c, null, 2);
+  if (c.painel === true) S.f[S.caminho] = gerarSQL(c.negocio);
+  S.mudou = true;
+}
+function formPag(i) {
+  var novo = i < 0, p = novo ? { nome: "", desc: "" } : S.pag[i]; if (!p) return;
+  var PRE = ["Multicaixa Express", "Transferência bancária", "Dinheiro na entrega", "Unitel Money"];
+  $("barra").style.display = "none";
+  ecra('<h2>' + (novo ? "Nova forma de pagamento" : "Editar forma de pagamento") + '</h2><div class="cx"><label>Nome</label><input type="text" id="pg-n" maxlength="40" placeholder="ex.: Transferência bancária" value="' + esc(p.nome) + '">' +
+    '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + PRE.map(function (x) { return '<button type="button" class="s" data-pre="' + esc(x) + '">' + esc(x) + '</button>'; }).join("") + '</div>' +
+    '<label>Dados para o cliente pagar</label><input type="text" id="pg-d" maxlength="300" placeholder="ex.: IBAN AO06 0000 0000 1234 5678 9012 3 · Titular: Loja Kixi" value="' + esc(p.desc) + '">' +
+    '<p class="nota">Estes dados aparecem ao cliente quando ele escolher esta forma de pagamento. O bot lembra-o de enviar o comprovativo.</p><p class="nota err" id="pg-m"></p>' +
+    '<button class="p" id="pg-ok">Guardar</button><button class="s" id="pg-cn" style="width:100%;margin-top:10px">Cancelar</button></div>');
+  document.querySelectorAll("[data-pre]").forEach(function (b) { b.onclick = function () { $("pg-n").value = b.getAttribute("data-pre"); }; });
+  $("pg-cn").onclick = painel;
+  $("pg-ok").onclick = function () {
+    var nome = limpo($("pg-n").value, 40); if (!nome) { $("pg-m").textContent = "Escreve o nome."; return; }
+    if (novo && S.pag.length >= 8) { $("pg-m").textContent = "Máximo de 8 formas de pagamento."; return; }
+    var it = { cat: "Pagamentos", nome: nome, desc: limpo($("pg-d").value, 300) };
+    if (novo) S.pag.push(it); else S.pag[i] = it;
+    pagGuardar(); painel();
+  };
+}
+
 /* ---------- criar e editar a loja (sem codigo) ---------- */
 var DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 var PAGAR = ["Dinheiro", "Multicaixa", "Transferência", "Unitel Money"];
@@ -579,7 +623,6 @@ function valoresAtuais() {
 }
 function formLoja(modo) {
   var v = modo === "editar" ? valoresAtuais() : { nome: "", slogan: "", whatsapp: "", telefone: "", morada: "", abre: "08:00", fecha: "18:00", dias: [1, 2, 3, 4, 5, 6], entrega: "", pagamentos: ["Dinheiro", "Multicaixa"], promocao: "", trocas: "", cor: CORES[0] };
-  var extra = v.pagamentos.filter(function (p) { return PAGAR.indexOf(p) < 0 }).join(", ");
   var I = function (id, lab, val, ph, mx) { return '<label>' + lab + '</label><input type="text" id="' + id + '" maxlength="' + (mx || 80) + '" placeholder="' + esc(ph || "") + '" value="' + esc(val) + '">'; };
   $("barra").style.display = "none";
   ecra('<h2>' + (modo === "editar" ? "Dados do negócio" : "Criar a minha loja") + '</h2><div class="cx">' +
@@ -588,8 +631,6 @@ function formLoja(modo) {
     '<label>Horário</label><div style="display:flex;gap:8px;align-items:center"><input type="time" id="f-abre" value="' + esc(v.abre) + '" style="flex:1;padding:10px;font:inherit;border:1px solid var(--border);border-radius:3px;background:var(--bg);color:var(--text)"><span class="nota">às</span><input type="time" id="f-fecha" value="' + esc(v.fecha) + '" style="flex:1;padding:10px;font:inherit;border:1px solid var(--border);border-radius:3px;background:var(--bg);color:var(--text)"></div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + DIAS.map(function (d, i) { return '<label style="display:flex;align-items:center;gap:4px;margin:0;font-size:14px;color:var(--text)"><input type="checkbox" class="f-dia" value="' + i + '"' + (v.dias.indexOf(i) >= 0 ? " checked" : "") + '>' + d + '</label>'; }).join("") + '</div>' +
     I("f-ent", "Entrega (opcional)", v.entrega, "ex.: Em Luanda em 24h por 1.500 Kz", 300) +
-    '<label>Formas de pagamento</label><div style="display:flex;flex-wrap:wrap;gap:8px">' + PAGAR.map(function (p) { return '<label style="display:flex;align-items:center;gap:4px;margin:0;font-size:14px;color:var(--text)"><input type="checkbox" class="f-pag" value="' + esc(p) + '"' + (v.pagamentos.indexOf(p) >= 0 ? " checked" : "") + '>' + esc(p) + '</label>'; }).join("") + '</div>' +
-    I("f-pagx", "Outras formas de pagamento (separadas por vírgula)", extra, "ex.: Express, Cartão", 120) +
     I("f-promo", "Promoção (opcional)", v.promocao, "ex.: 10% de desconto em compras acima de 30.000 Kz", 200) + I("f-trocas", "Trocas (opcional)", v.trocas, "ex.: Trocas em 7 dias com o talão", 300) +
     '<label>Cor da loja</label><div style="display:flex;flex-wrap:wrap;gap:8px" id="f-cores">' + CORES.map(function (c) { return '<button type="button" data-c="' + c + '" style="width:34px;height:34px;border-radius:3px;border:2px solid ' + (c.toLowerCase() === v.cor.toLowerCase() ? "var(--text)" : "var(--border)") + ';background:' + c + ';cursor:pointer"></button>'; }).join("") + '</div>' +
     '<p class="nota err" id="f-ms"></p><button class="p" id="f-ok">' + (modo === "editar" ? "Guardar dados" : "Criar a minha loja") + '</button><button class="s" id="f-cn" style="width:100%;margin-top:10px">Cancelar</button></div>');
@@ -602,9 +643,8 @@ function formLoja(modo) {
     var wa = numeroWA($("f-wa").value); if (!wa) { ms("Escreve um WhatsApp válido (ex.: 923 000 000). É para onde chegam os pedidos."); return; }
     var dias = [].slice.call(document.querySelectorAll(".f-dia:checked")).map(function (x) { return +x.value }), abre = $("f-abre").value, fecha = $("f-fecha").value;
     if (!dias.length || !abre || !fecha) { ms("Indica os dias e a hora de abrir e fechar."); return; }
-    var pag = [].slice.call(document.querySelectorAll(".f-pag:checked")).map(function (x) { return x.value }).concat($("f-pagx").value.split(",").map(function (x) { return limpo(x, 30) }).filter(Boolean)).slice(0, 10);
-    var novo = { nome: nome, slogan: limpo($("f-slogan").value, 80), whatsapp: wa, telefone: numeroWA($("f-tel").value), morada: limpo($("f-mor").value, 160), horario: { abre: abre, fecha: fecha, dias: dias },
-      horarioTexto: textoDias(dias) + ", " + horaCurta(abre) + "-" + horaCurta(fecha), entrega: limpo($("f-ent").value, 300), pagamentos: pag, promocao: limpo($("f-promo").value, 200), trocas: limpo($("f-trocas").value, 300) };
+        var novo = { nome: nome, slogan: limpo($("f-slogan").value, 80), whatsapp: wa, telefone: numeroWA($("f-tel").value), morada: limpo($("f-mor").value, 160), horario: { abre: abre, fecha: fecha, dias: dias },
+      horarioTexto: textoDias(dias) + ", " + horaCurta(abre) + "-" + horaCurta(fecha), entrega: limpo($("f-ent").value, 300), promocao: limpo($("f-promo").value, 200), trocas: limpo($("f-trocas").value, 300) };
     Object.keys(novo).forEach(function (k) { if (novo[k] === "" || (Array.isArray(novo[k]) && !novo[k].length)) delete novo[k]; });
     if (modo === "editar") guardarDados(novo, cor); else criarLoja(novo, cor);
   };
@@ -612,7 +652,7 @@ function formLoja(modo) {
 function guardarDados(neg, cor) {
   var c = lerConfig(), velho = c.negocio || {};
   c.cor = cor; c.negocio = Object.assign({}, velho, { catalogo: velho.catalogo || "catalogo.txt" });
-  ["slogan", "telefone", "morada", "horario", "horarioTexto", "entrega", "pagamentos", "promocao", "trocas"].forEach(function (k) { delete c.negocio[k]; });
+  ["slogan", "telefone", "morada", "horario", "horarioTexto", "entrega", "promocao", "trocas"].forEach(function (k) { delete c.negocio[k]; });
   Object.assign(c.negocio, neg);
   S.f[pre() + "lume.config.txt"] = JSON.stringify(c, null, 2);
   if (c.painel === true) S.f[S.caminho] = gerarSQL(neg);
@@ -622,7 +662,7 @@ async function criarLoja(neg, cor) {
   var pasta = slug(neg.nome), existe = function (p) { return Object.keys(S.f).some(function (k) { return k.indexOf(p + "/") === 0 }) }, base = pasta, i = 2;
   while (existe(pasta)) pasta = base + "-" + (i++);
   var caminho = pasta + "/" + neg.nome + ".sql";
-  S.pasta = pasta; S.caminho = caminho; S.nome = neg.nome; S.id = ""; S.itens = []; S.removidos = {};
+  S.pasta = pasta; S.caminho = caminho; S.nome = neg.nome; S.id = ""; S.itens = []; S.removidos = {}; S.pag = [];
   neg.catalogo = "catalogo.txt";
   S.f[caminho] = gerarSQL(neg);
   S.f[pasta + "/catalogo.txt"] = "Produtos {\n}\n";
