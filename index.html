@@ -159,10 +159,17 @@ function aplicarCor() {
   document.documentElement.style.setProperty("--r", c);
   document.documentElement.style.setProperty("--rc", misturar(c, 0, 0.14));
 }
+/* logotipo do dono: o que ele enviou (logo.txt) ou o link https que pos em "logo"; sem logotipo, a inicial.
+   Nunca o logotipo da plataforma (LOGO_URL e so da marca BAB nos ecras de entrada). */
+function logoDono(n, inicial) {
+  var src = logoAtual();
+  if (!src && /^https:\/\//.test((n && n.logo) || "")) src = n.logo;
+  return src ? '<img alt="" src="' + esc(src) + '">' : esc(inicial || "?");
+}
 function banner() {
   var n = {}; try { n = (JSON.parse(S.f[pre() + "lume.config.txt"] || "{}").negocio) || {}; } catch (e) {}
   var nome = n.nome || S.nome;
-  return '<div class="ban"><div class="cab"><div class="lg">' + logoHTML((nome || "?").charAt(0).toUpperCase()) + '</div><div><div class="t">' + esc(nome) + '</div>' +
+  return '<div class="ban"><div class="cab"><div class="lg">' + logoDono(n, (nome || "?").charAt(0).toUpperCase()) + '</div><div><div class="t">' + esc(nome) + '</div>' +
     (n.slogan ? '<div class="sl">' + esc(n.slogan) + '</div>' : "") + '</div></div>' +
     (n.promocao ? '<div class="pm"><small>Promoção</small>' + esc(n.promocao) + '</div>' : "") + '</div>';
 }
