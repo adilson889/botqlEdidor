@@ -57,12 +57,16 @@ a.lk{color:var(--text);font-weight:600}
 .link-btn{background:transparent;border:0;color:var(--text);font:inherit;font-size:13px;font-weight:600;text-decoration:underline;cursor:pointer;padding:0}
 
 /* ---------- premium (folha) ---------- */
-#prem-overlay,#mod-overlay{position:fixed;inset:0;background:rgba(0,0,0,.28);display:none;z-index:50;align-items:center;justify-content:center;padding:16px}
+#prem-overlay,#mod-overlay{position:fixed;inset:0;background:rgba(247,247,247,.88);display:none;z-index:50;align-items:center;justify-content:center;padding:16px}
 #mod-overlay{z-index:60}#mod-overlay.show{display:flex}
 #mod-caixa{background:var(--bg);border:1px solid var(--border);border-radius:4px;width:100%;max-width:360px;padding:18px 16px;box-shadow:none}
 #mod-caixa h3{margin:0 0 8px;font-size:16px;font-weight:600}#mod-caixa p{margin:0 0 16px;font-size:14px;line-height:1.5;color:var(--muted)}
 #mod-caixa .bs{display:flex;gap:8px}#mod-caixa .bs button{flex:1;margin:0;width:auto}
 button:focus,button:focus-visible,#prem-overlay :focus,#mod-overlay :focus{outline:none!important;box-shadow:none!important}#prem-overlay input:focus{border-color:var(--border)}
+.prem-ben{border:1px solid var(--border);border-radius:3px;padding:10px 12px;margin-bottom:8px;font-size:14px;line-height:1.45}.prem-ben b{display:block;margin-bottom:2px}.prem-ben span{color:var(--muted)}
+.prem-cmp{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:6px}.prem-cmp th,.prem-cmp td{border:1px solid var(--border);padding:8px;text-align:left}.prem-cmp th{font-weight:600;color:var(--muted);background:var(--bg2)}
+.prem-conta{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--border);border-radius:3px;padding:9px 12px;margin-bottom:8px}.prem-conta span{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}.prem-conta code{font-size:14px;word-break:break-all}
+.prem-cp{flex:none;background:transparent;border:1px solid var(--border);border-radius:3px;padding:6px 12px;font:inherit;font-size:13px;color:var(--text);cursor:pointer}
 #prem-overlay.show{display:flex}
 #prem-caixa{background:var(--bg);border:1px solid var(--border);border-radius:4px;box-shadow:none;width:100%;max-width:560px;max-height:86vh;overflow:auto;padding:18px 16px 22px}
 #prem-caixa h3{margin:0 0 6px;font-size:17px;font-weight:600}
@@ -124,16 +128,14 @@ var LS_CONTA = "botql_editor_online_conta", LS_FICH = "botql_editor_online_fiche
 var MAX_FOTOS = 20, MAX_PRODUTOS = 60, ALVO = 24000, LIMITE = 40000;
 var LOGO_URL = "img/logo.png";
 var LIMITE_FREE_PUBLICADOS = 1, LIMITE_FREE_PUBLICACOES_24H = 2, INTERVALO_POLLING_MS = 15000;
+var PRECO_PREMIUM = "2.500 Kz";
 var METODOS = [
-  { id:"paypay", rotulo:"PayPay", preco:"2000 Kz / mês", titulo:"Transferência bancária",
-    texto:"Transfira para o IBAN abaixo por qualquer meio (ATM, Multicaixa Express, PayPay ou outro banco) e anexe o comprovativo.",
-    campo:"IBAN", valor:"0040 0000 97461156101 50", link:null },
+  { id:"paypay", rotulo:"Transferência", preco:"2.500 Kz / mês", titulo:"Transferência bancária",
+    texto:"Pague por qualquer uma das contas abaixo e anexe o comprovativo.",
+    contas:[["IBAN", "0040 0000 97461156101 50"], ["Express", "921325366"], ["PayPay", "921325366"]], link:null },
   { id:"airtm", rotulo:"AirTM", preco:"5 USD / mês", titulo:"AirTM",
     texto:"Pague pelo perfil AirTM abaixo e anexe o comprovativo.",
-    campo:"Link AirTM", valor:"https://airtm.me/adilsonrafael", link:"https://airtm.me/adilsonrafael" },
-  { id:"paypal", rotulo:"PayPal", preco:"5 USD / mês", titulo:"PayPal",
-    texto:"Envie o pagamento para o e-mail PayPal abaixo e anexe o comprovativo.",
-    campo:"E-mail PayPal", valor:"adilsoncambinda8@gmail.com", link:null }
+    contas:[["Link AirTM", "https://airtm.me/adilsonrafael"]], link:"https://airtm.me/adilsonrafael" }
 ];
 var $ = function (i) { return document.getElementById(i); };
 var S = { conta: null, f: {}, pub: {}, caminho: "", id: "", nome: "", pasta: "", itens: [], mudou: false, removidos: {}, foto: null, rem: false,
@@ -252,7 +254,7 @@ async function registar() {
 }
 async function entrar(codigo, lembrar) {
   if (!codigo) { $("em").textContent = "Escreve o código."; return; }
-  ecra('<div class="login"><div class="topo"><div class="marca">' + logoHTML("B") + '</div><div class="sigla">BOTQL</div><div class="sub">A entrar...</div></div></div>');
+  ecra('<div class="login"><div class="topo"><div class="marca">' + logoHTML("B") + '</div><div class="sigla">BAB</div><div class="sub">A entrar...</div></div></div>');
   var r;
   try { r = await post("/api/botql/conta/recuperar", { codigo: codigo }); } catch (e) { entrada("Sem ligação. Tenta outra vez."); return; }
   if (!r.ok) { entrada(r.d.erro || "Código não encontrado."); return; }
@@ -480,18 +482,32 @@ function renderPremium() {
   }
   var m = metodoAtual();
   var metodos = METODOS.map(function (x) { return '<button class="' + (x.id === S.premMetodo ? "ativo" : "") + '" onclick="escolherMetodo(\'' + x.id + '\')">' + x.rotulo + '</button>'; }).join("");
+  var contas = m.contas.map(function (c, k) { return '<div class="prem-conta"><div><span>' + esc(c[0]) + '</span><code>' + esc(c[1]) + '</code></div><button type="button" class="prem-cp" data-cp="' + k + '">Copiar</button></div>'; }).join("");
+  var CMP = [["Bots publicados", String(LIMITE_FREE_PUBLICADOS), "Sem limite"], ["Publicações em 24 horas", String(LIMITE_FREE_PUBLICACOES_24H), "Sem limite"], ["Atualizar a loja quando quiseres", "Limitado", "Sempre"], ["Preço", "0 Kz", PRECO_PREMIUM + " / mês"]];
+  var cmp = '<table class="prem-cmp"><tr><th></th><th>Grátis</th><th>Premium</th></tr>' + CMP.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td><b>' + r[2] + '</b></td></tr>'; }).join("") + '</table>';
+  var ben = [["Vende sem parar", "O teu bot atende clientes a qualquer hora, mesmo quando estás ocupado."],
+             ["Atualiza sem limites", "Mudou o preço ou chegou stock novo? Publica na hora, quantas vezes precisares."],
+             ["Mais de uma loja", "Publica vários bots e chega a mais clientes."],
+             ["Ativação rápida", "Enviaste o comprovativo, o Premium ativa-se sozinho assim que for aprovado."]]
+    .map(function (x) { return '<div class="prem-ben"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join("");
   caixa.innerHTML = '<button class="fecho" onclick="fecharPremium()">Fechar</button>' +
-    '<h3>BotQL Premium</h3><p class="prem-txt">Publicações e bots sem limite. Assinatura mensal (30 dias).</p>' +
-    '<div class="prem-sec">Método de pagamento</div><div class="prem-metodos">' + metodos + '</div>' +
-    '<div class="prem-preco">' + m.preco + '</div>' +
-    '<div class="prem-dados"><b>' + m.campo + '</b><code>' + esc(m.valor) + '</code>' +
-      (m.link ? '<div style="margin-top:8px"><a class="lk" href="' + esc(m.link) + '" target="_blank" rel="noopener">Abrir ' + m.rotulo + '</a></div>' : '') + '</div>' +
+    '<h3>BAB Premium</h3><p class="prem-txt"><b>' + PRECO_PREMIUM + ' por mês</b>, cerca de 83 Kz por dia. Uma única venda a mais já paga o plano.</p>' +
+    '<div class="prem-sec">O que ganhas</div>' + ben +
+    '<div class="prem-sec">Grátis ou Premium</div>' + cmp +
+    '<div class="prem-sec">Ativar agora</div>' +
+    '<p class="prem-txt">1. Faça o pagamento. 2. Anexe o comprovativo. 3. O Premium ativa-se sozinho (30 dias).</p>' +
+    '<div class="prem-metodos">' + metodos + '</div>' +
+    '<div class="prem-preco">' + m.preco + '</div>' + contas +
+    (m.link ? '<div style="margin:8px 0"><a class="lk" href="' + esc(m.link) + '" target="_blank" rel="noopener">Abrir ' + m.rotulo + '</a></div>' : '') +
     '<p class="prem-txt">' + m.texto + '</p>' +
     '<div class="prem-sec">Comprovativo</div>' +
     '<button class="prem-upload' + (S.premFoto ? " anexado" : "") + '" id="prem-up">' + (S.premFoto ? esc(S.premFotoNome || "Comprovativo anexado") : "Anexar foto do comprovativo") + '</button>' +
     '<input type="file" id="prem-fi" accept="image/*" style="display:none">' +
     '<div class="prem-erro" id="prem-erro" style="display:none"></div>' +
-    '<div class="prem-botoes"><button id="prem-env">Enviar comprovativo</button><button class="sec" onclick="fecharPremium()">Cancelar</button></div>';
+    '<div class="prem-botoes"><button id="prem-env">Ativar Premium agora</button><button class="sec" onclick="fecharPremium()">Agora não</button></div>';
+  Array.prototype.forEach.call(caixa.querySelectorAll("[data-cp]"), function (bt) {
+    bt.onclick = function () { var v = m.contas[+bt.getAttribute("data-cp")][1]; try { navigator.clipboard.writeText(v); bt.textContent = "Copiado"; setTimeout(function () { bt.textContent = "Copiar"; }, 1500); } catch (e) {} };
+  });
   $("prem-up").onclick = function () { $("prem-fi").click(); };
   $("prem-fi").onchange = function () {
     var f = this.files && this.files[0]; this.value = ""; if (!f) return;
