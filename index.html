@@ -362,6 +362,31 @@ async function abrir(caminho) {
     resumoExtra(r.d || {});
   } catch (e) {}
 }
+/* ---------- esgotados e adicionar varios ---------- */
+function esgLer() { var n = lerConfig().negocio, e = n && n.esgotados; return Array.isArray(e) ? e : []; }
+function esgGuardar(l) {
+  var c = lerConfig(); c.negocio = c.negocio && typeof c.negocio === "object" ? c.negocio : {};
+  if (l.length) c.negocio.esgotados = l.slice(0, 200); else delete c.negocio.esgotados;
+  S.f[pre() + "lume.config.txt"] = JSON.stringify(c, null, 2); S.mudou = true;
+}
+function formVarios() {
+  $("barra").style.display = "none";
+  ecra('<h2>Adicionar vários produtos</h2><div class="cx"><p class="nota">Um produto por linha, assim: <b>Nome; Preço; Categoria</b>. O preço e a categoria são opcionais. Depois podes juntar fotos e descrições em cada um.</p>' +
+    '<textarea id="vr-t" rows="9" style="width:100%" placeholder="Camisa branca; 5000; Roupa&#10;Boné; 2500; Acessórios&#10;Calça jeans; 9000; Roupa"></textarea><p class="nota err" id="vr-m"></p>' +
+    '<button class="p" id="vr-ok">Adicionar</button><button class="s" id="vr-cn" style="width:100%;margin-top:10px">Cancelar</button></div>');
+  $("vr-cn").onclick = painel;
+  $("vr-ok").onclick = function () {
+    var linhas = $("vr-t").value.split("\n"), n = 0;
+    linhas.forEach(function (l) {
+      var a = l.split(";"), nome = limpo(a[0], 60); if (!nome) return;
+      var pr = limpo(a[1] || "", 30); if (/^[0-9][0-9. ]*$/.test(pr)) pr = pr.trim() + " Kz";
+      S.itens.push({ cat: limpo(a[2] || "", 40) || "Produtos", nome: nome, preco: pr, cor: "", img: "", desc: "" }); n++;
+    });
+    if (!n) { $("vr-m").textContent = "Escreve pelo menos um produto."; return; }
+    aplicar(); painel();
+  };
+}
+
 /* ---------- link, QR code, estado e origem dos clientes ---------- */
 function blocoLink() {
   return '<div class="cx"><label>Link da tua loja</label><input type="text" id="lk-url" readonly value="' + esc(LINK()) + '">' +
@@ -421,7 +446,26 @@ async function resumoExtra(d) {
       h += '<h2>De onde vieram</h2><div class="cx"><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;border:1px solid var(--border);padding:6px">Origem</th><th style="border:1px solid var(--border);padding:6px">Visitas</th><th style="border:1px solid var(--border);padding:6px">Pedidos</th></tr>' +
         ks.map(function (k) { return '<tr><td style="border:1px solid var(--border);padding:6px">' + esc(k) + '</td><td style="border:1px solid var(--border);padding:6px;text-align:center">' + ((oa[k] || {}).visitas || 0) + '</td><td style="border:1px solid var(--border);padding:6px;text-align:center">' + ((op[k] || {}).pedidos || 0) + '</td></tr>'; }).join("") + '</table></div>';
     }
+    var ul = (p.ultimos || []).filter(function (u) { return u.id; }).slice(0, 15), ROT = { novo: "Novo", confirmado: "Confirmado", entregue: "Entregue", cancelado: "Cancelado" };
+    if (ul.length) {
+      h += '<h2>Últimos pedidos</h2>' + ul.map(function (u, i) {
+        var c = u.cliente || {}, tel = String(c.telefone || ""); if (tel.length === 9) tel = "244" + tel;
+        var msg = { novo: "recebemos o seu pedido", confirmado: "o seu pedido foi confirmado", entregue: "o seu pedido foi entregue. Obrigado e volte sempre", cancelado: "o seu pedido foi cancelado" }[u.estado || "novo"];
+        var wa = tel ? "https://wa.me/" + tel + "?text=" + encodeURIComponent("Olá" + (c.nome ? " " + c.nome : "") + ", " + msg + (c.fatura ? " (fatura " + c.fatura + ")" : "") + ".") : "";
+        return '<div class="cx"><div class="plano"><div><b>' + (u.total ? (+u.total).toLocaleString("pt-PT") + " Kz" : "Sob consulta") + '</b><div class="nota">' + new Date(u.quando).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + '</div></div><span class="tag' + (u.estado === "entregue" || u.estado === "confirmado" ? " ativo" : "") + '">' + ROT[u.estado || "novo"] + '</span></div>' +
+          '<p class="nota">' + esc((u.itens || []).map(function (x) { return x.qtd + " x " + x.nome; }).join(", ")) + (c.nome ? "<br>" + esc(c.nome) + (c.telefone ? " · " + esc(c.telefone) : "") + (c.local ? " · " + esc(c.local) : "") : "") + '</p>' +
+          '<div class="acc" style="margin:0">' + ["confirmado", "entregue", "cancelado"].filter(function (e) { return e !== u.estado; }).map(function (e) { return '<button class="s" data-pe="' + i + '|' + e + '">' + ROT[e] + '</button>'; }).join("") + (wa ? '<a class="lk" target="_blank" rel="noopener" href="' + wa + '">Avisar cliente</a>' : "") + '</div></div>';
+      }).join("");
+    }
     rs.innerHTML = h;
+    Array.prototype.forEach.call(rs.querySelectorAll("[data-pe]"), function (b) {
+      b.onclick = function () {
+        var a = b.getAttribute("data-pe").split("|"), u = ul[+a[0]]; b.disabled = true;
+        post("/api/botql/" + encodeURIComponent(S.id) + "/pedido/estado", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, pedidoId: u.id, estado: a[1] }).then(function (r) {
+          if (r.d && r.d.sucesso) resumoExtra(d); else { b.disabled = false; $("bmsg").textContent = "Não foi possível mudar o estado."; }
+        }).catch(function () { b.disabled = false; });
+      };
+    });
   } catch (e) {}
 }
 
@@ -456,13 +500,16 @@ function painel() {
     '<h2>Os meus produtos</h2>';
   if (!S.itens.length) h += '<div class="cx"><p class="nota">Ainda não tens produtos. Toca em "Adicionar produto".</p></div>';
   S.itens.forEach(function (it, i) {
-    h += '<div class="cx it"><div class="im">' + miniatura(it) + '</div><div class="inf"><b>' + esc(it.nome) + '</b><small>' + esc([it.preco, it.cat].filter(Boolean).join(" · ")) + '</small></div><div class="ac"><button class="s" data-ed="' + i + '">Editar</button><button class="s" data-ap="' + i + '">Apagar</button></div></div>';
+    h += '<div class="cx it"><div class="im">' + miniatura(it) + '</div><div class="inf"><b>' + esc(it.nome) + '</b><small>' + esc([it.preco, it.cat, esgLer().indexOf(it.nome) >= 0 ? "Esgotado" : ""].filter(Boolean).join(" · ")) + '</small></div><div class="ac"><button class="s" data-ed="' + i + '">Editar</button><button class="s" data-es="' + i + '">' + (esgLer().indexOf(it.nome) >= 0 ? "Disponível" : "Esgotado") + '</button><button class="s" data-dp="' + i + '">Duplicar</button><button class="s" data-ap="' + i + '">Apagar</button></div></div>';
   });
-  h += '<button class="p" id="novo">Adicionar produto</button><p class="nota">Fotos: ' + nFotos() + " de " + MAX_FOTOS + ". Depois de mexer, toca em Publicar alterações.</p>";
+  h += '<button class="p" id="novo">Adicionar produto</button><button class="s" id="varios" style="width:100%;margin-top:10px">Adicionar vários de uma vez</button><p class="nota">Fotos: ' + nFotos() + " de " + MAX_FOTOS + ". Depois de mexer, toca em Publicar alterações.</p>";
   ecra(h);
   $("volta").onclick = lista; $("edneg").onclick = function () { formLoja("editar"); }; pagLigar(); faqLigar(); ligarLink();
   $("cplink").onclick = function () { var l = LINK(); try { navigator.clipboard.writeText(l); } catch (e) {} $("bmsg").className = "nota ok"; $("bmsg").textContent = "Link copiado: " + l; $("barra").style.display = "block"; };
   $("novo").onclick = function () { form(-1); };
+  $("varios").onclick = formVarios;
+  document.querySelectorAll("[data-es]").forEach(function (b) { b.onclick = function () { var it = S.itens[+b.getAttribute("data-es")]; if (!it) return; var l = esgLer(), k = l.indexOf(it.nome); if (k >= 0) l.splice(k, 1); else l.push(it.nome); esgGuardar(l); painel(); }; });
+  document.querySelectorAll("[data-dp]").forEach(function (b) { b.onclick = function () { var it = S.itens[+b.getAttribute("data-dp")]; if (!it) return; S.itens.splice(+b.getAttribute("data-dp") + 1, 0, { cat: it.cat, nome: limpo(it.nome + " (cópia)", 60), preco: it.preco, cor: it.cor, img: "", desc: it.desc }); aplicar(); painel(); }; });
   $("btn-prem").onclick = abrirPremium;
   document.querySelectorAll("[data-ed]").forEach(function (b) { b.onclick = function () { form(+b.getAttribute("data-ed")); }; });
   document.querySelectorAll("[data-ap]").forEach(function (b) { b.onclick = function () { apagar(+b.getAttribute("data-ap")); }; });
