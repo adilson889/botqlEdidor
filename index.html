@@ -19,7 +19,7 @@ h2{font-size:13px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;c
 .cx{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:12px;margin-bottom:10px}
 label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:12px 0 4px}
 input[type=text],input[type=password]{width:100%;padding:11px 12px;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:3px}
-input:focus{outline:1px solid var(--border);outline-offset:0;border-color:var(--border)}
+input:focus,textarea:focus,select:focus{outline:none;box-shadow:none;border-color:var(--border)}
 button.p{background:var(--r);color:var(--rtext);border:1px solid var(--rc);border-radius:3px;padding:13px 20px;font:inherit;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;cursor:pointer;width:100%;margin-top:12px}
 button.s{background:transparent;border:1px solid var(--border);color:var(--text);border-radius:3px;padding:7px 12px;font:inherit;font-size:14px;font-weight:400;cursor:pointer}
 button[disabled]{opacity:.45}
@@ -57,9 +57,14 @@ a.lk{color:var(--text);font-weight:600}
 .link-btn{background:transparent;border:0;color:var(--text);font:inherit;font-size:13px;font-weight:600;text-decoration:underline;cursor:pointer;padding:0}
 
 /* ---------- premium (folha) ---------- */
-#prem-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:50;align-items:flex-end;justify-content:center}
+#prem-overlay,#mod-overlay{position:fixed;inset:0;background:rgba(0,0,0,.28);display:none;z-index:50;align-items:center;justify-content:center;padding:16px}
+#mod-overlay{z-index:60}#mod-overlay.show{display:flex}
+#mod-caixa{background:var(--bg);border:1px solid var(--border);border-radius:4px;width:100%;max-width:360px;padding:18px 16px;box-shadow:none}
+#mod-caixa h3{margin:0 0 8px;font-size:16px;font-weight:600}#mod-caixa p{margin:0 0 16px;font-size:14px;line-height:1.5;color:var(--muted)}
+#mod-caixa .bs{display:flex;gap:8px}#mod-caixa .bs button{flex:1;margin:0;width:auto}
+button:focus,button:focus-visible,#prem-overlay :focus,#mod-overlay :focus{outline:none!important;box-shadow:none!important}#prem-overlay input:focus{border-color:var(--border)}
 #prem-overlay.show{display:flex}
-#prem-caixa{background:var(--bg);border:1px solid var(--border);border-bottom:0;border-radius:6px 6px 0 0;width:100%;max-width:640px;max-height:90vh;overflow:auto;padding:18px 16px 22px}
+#prem-caixa{background:var(--bg);border:1px solid var(--border);border-radius:4px;box-shadow:none;width:100%;max-width:560px;max-height:86vh;overflow:auto;padding:18px 16px 22px}
 #prem-caixa h3{margin:0 0 6px;font-size:17px;font-weight:600}
 #prem-caixa .fecho{float:right;background:transparent;border:1px solid var(--border);border-radius:3px;padding:5px 10px;font:inherit;font-size:13px;color:var(--text);cursor:pointer}
 .prem-txt{font-size:14px;color:var(--muted);line-height:1.5;margin:0 0 14px}
@@ -107,6 +112,7 @@ a.lk{color:var(--text);font-weight:600}
 <main id="m"></main>
 <div id="barra"><div class="in"><div class="nota" id="bmsg"></div><button class="p" id="pub">Publicar alterações</button></div></div>
 
+<div id="mod-overlay"><div id="mod-caixa" role="dialog" aria-modal="true"></div></div>
 <div id="prem-overlay"><div id="prem-caixa"></div></div>
 
 <script>
@@ -142,10 +148,14 @@ var ICO = {
 function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function limpo(t, n) { return String(t || "").replace(/[{}"\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n || 60); }
 function logoHTML(inicial) { if (LOGO_URL) return '<img alt="" src="' + esc(LOGO_URL) + '">'; return esc(inicial || "?"); }
+function misturar(c, b, t) { var r = [1, 3, 5].map(function (k) { return Math.round(parseInt(c.substr(k, 2), 16) * (1 - t) + b * t); }); return "#" + r.map(function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }
+function lumin(c) { return (parseInt(c.substr(1, 2), 16) * 299 + parseInt(c.substr(3, 2), 16) * 587 + parseInt(c.substr(5, 2), 16) * 114) / 255000; }
+function suave(c) { return lumin(c) < 0.8 ? misturar(c, 255, 0.82) : c; }
 function aplicarCor() {
   var c = "#F2F2F2"; try { var j = JSON.parse(S.f[pre() + "lume.config.txt"] || "{}"); if (/^#[0-9a-f]{6}$/i.test(j.cor || "")) c = j.cor; } catch (e) {}
+  c = suave(c);
   document.documentElement.style.setProperty("--r", c);
-  document.documentElement.style.setProperty("--rc", "#CCC");
+  document.documentElement.style.setProperty("--rc", misturar(c, 0, 0.14));
 }
 function banner() {
   var n = {}; try { n = (JSON.parse(S.f[pre() + "lume.config.txt"] || "{}").negocio) || {}; } catch (e) {}
@@ -396,10 +406,20 @@ function aplicar() {
   if (ch) S.f[cfgK] = JSON.stringify(j, null, 2);
   S.mudou = true;
 }
+function confirmar(msg, ok, titulo, rotulo) {
+  var o = $("mod-overlay"), c = $("mod-caixa");
+  c.innerHTML = '<h3>' + esc(titulo || "Confirmar") + '</h3><p>' + esc(msg) + '</p><div class="bs"><button type="button" class="s" id="mod-n">Cancelar</button><button type="button" class="p" id="mod-s">' + esc(rotulo || "Apagar") + '</button></div>';
+  var f = function () { o.classList.remove("show"); };
+  $("mod-n").onclick = f; o.onclick = function (e) { if (e.target === o) f(); };
+  $("mod-s").onclick = function () { f(); ok(); };
+  o.classList.add("show");
+}
 function apagar(i) {
-  var it = S.itens[i]; if (!it || !confirm('Apagar "' + it.nome + '"?')) return;
-  if (ehFoto(it.img)) { delete S.f[pre() + it.img]; S.removidos[it.img] = 1; }
-  S.itens.splice(i, 1); aplicar(); painel();
+  var it = S.itens[i]; if (!it) return;
+  confirmar('Apagar "' + it.nome + '"?', function () {
+    if (ehFoto(it.img)) { delete S.f[pre() + it.img]; S.removidos[it.img] = 1; }
+    S.itens.splice(i, 1); aplicar(); painel();
+  });
 }
 function form(i) {
   var novo = i < 0, it = novo ? { cat: "", nome: "", preco: "", cor: "", img: "", desc: "" } : S.itens[i]; if (!it) return;
@@ -542,7 +562,7 @@ function pagLista() {
 function pagLigar() {
   if ($("pnovo")) $("pnovo").onclick = function () { formPag(-1); };
   document.querySelectorAll("[data-pe]").forEach(function (b) { b.onclick = function () { formPag(+b.getAttribute("data-pe")); }; });
-  document.querySelectorAll("[data-pa]").forEach(function (b) { b.onclick = function () { var i = +b.getAttribute("data-pa"); if (S.pag[i] && confirm('Apagar "' + S.pag[i].nome + '"?')) { S.pag.splice(i, 1); pagGuardar(); painel(); } }; });
+  document.querySelectorAll("[data-pa]").forEach(function (b) { b.onclick = function () { var i = +b.getAttribute("data-pa"); if (S.pag[i]) confirmar('Apagar "' + S.pag[i].nome + '"?', function () { S.pag.splice(i, 1); pagGuardar(); painel(); }); }; });
 }
 function pagGuardar() {
   S.f[pre() + "pagamentos.txt"] = S.pag.length ? escCat(S.pag.map(function (p) { return { cat: "Pagamentos", nome: p.nome, desc: p.desc }; })) : "Pagamentos {\n}\n";
@@ -576,7 +596,7 @@ function formPag(i) {
 /* ---------- criar e editar a loja (sem codigo) ---------- */
 var DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 var PAGAR = ["Dinheiro", "Multicaixa", "Transferência", "Unitel Money"];
-var CORES = ["#8B0000", "#15803D", "#1D4ED8", "#B45309", "#6D28D9", "#0F766E", "#BE185D", "#374151"];
+var CORES = ["#F2F2F2", "#F8D7D7", "#D6E4F7", "#D7EFDC", "#FBE7C6", "#E4DAF5", "#D3EFEC", "#F8D9E8"];
 function slug(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30) || "loja"; }
 function nomeSeguro(t) { return String(t || "").replace(/[\\\/:*?"<>|{}\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40); }
 function lerConfig() { try { return JSON.parse(S.f[pre() + "lume.config.txt"] || "{}") || {}; } catch (e) { return {}; } }
