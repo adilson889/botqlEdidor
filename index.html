@@ -381,7 +381,7 @@ function painel() {
     '<div class="acc"><button class="s" id="volta">‹ Os meus bots</button> <a class="lk" target="_blank" rel="noopener" href="' + LINK() + '">Abrir o meu bot</a><button class="s" id="cplink">Copiar link do bot</button></div>' +
     '<h2>Atividade</h2><div class="num" id="num"><div><strong>-</strong><span>Mensagens</span></div><div><strong>-</strong><span>Visitas</span></div></div>' +
     '<h2>Dados do negócio</h2><div class="cx"><p class="nota">Nome, WhatsApp, horário, morada, entrega, pagamento e promoção. É o que o bot usa para responder aos clientes.</p><button class="s" id="edneg">Editar dados</button></div>' +
-    '<h2>Formas de pagamento</h2>' + pagLista() +
+    '<h2>Respostas do bot</h2>' + faqLista() + '<h2>Formas de pagamento</h2>' + pagLista() +
     '<h2>Os meus produtos</h2>';
   if (!S.itens.length) h += '<div class="cx"><p class="nota">Ainda não tens produtos. Toca em "Adicionar produto".</p></div>';
   S.itens.forEach(function (it, i) {
@@ -389,7 +389,7 @@ function painel() {
   });
   h += '<button class="p" id="novo">Adicionar produto</button><p class="nota">Fotos: ' + nFotos() + " de " + MAX_FOTOS + ". Depois de mexer, toca em Publicar alterações.</p>";
   ecra(h);
-  $("volta").onclick = lista; $("edneg").onclick = function () { formLoja("editar"); }; pagLigar();
+  $("volta").onclick = lista; $("edneg").onclick = function () { formLoja("editar"); }; pagLigar(); faqLigar();
   $("cplink").onclick = function () { var l = LINK(); try { navigator.clipboard.writeText(l); } catch (e) {} $("bmsg").className = "nota ok"; $("bmsg").textContent = "Link copiado: " + l; $("barra").style.display = "block"; };
   $("novo").onclick = function () { form(-1); };
   $("btn-prem").onclick = abrirPremium;
@@ -609,6 +609,41 @@ function formPag(i) {
   };
 }
 
+/* ---------- respostas personalizadas ---------- */
+function faqLer() { var f = lerConfig().negocio; f = f && f.faq; return Array.isArray(f) ? f.filter(function (x) { return x && x.p && x.r; }) : []; }
+function faqGuardar(l) {
+  var c = lerConfig(); c.negocio = c.negocio && typeof c.negocio === "object" ? c.negocio : {};
+  if (l.length) c.negocio.faq = l.slice(0, 30); else delete c.negocio.faq;
+  S.f[pre() + "lume.config.txt"] = JSON.stringify(c, null, 2); S.mudou = true;
+}
+function faqLista() {
+  var l = faqLer();
+  return '<div class="cx"><p class="nota">Escreve as perguntas que os clientes fazem e a resposta que o bot deve dar. O bot reconhece a pergunta mesmo escrita de outra forma.</p>' +
+    (l.length ? l.map(function (f, i) { return '<div class="it" style="margin:8px 0"><div class="inf"><b>' + esc(f.p) + '</b><small>' + esc(f.r) + '</small></div><div class="ac"><button class="s" data-fe="' + i + '">Editar</button><button class="s" data-fa="' + i + '">Apagar</button></div></div>'; }).join("") : '<p class="nota">Ainda não tens respostas. Exemplo: "Fazem entregas no Namibe?"</p>') +
+    '<button class="s" id="fnovo" style="margin-top:8px">Adicionar resposta</button></div>';
+}
+function faqLigar() {
+  if ($("fnovo")) $("fnovo").onclick = function () { formFaq(-1); };
+  document.querySelectorAll("[data-fe]").forEach(function (b) { b.onclick = function () { formFaq(+b.getAttribute("data-fe")); }; });
+  document.querySelectorAll("[data-fa]").forEach(function (b) { b.onclick = function () { var i = +b.getAttribute("data-fa"), l = faqLer(); if (l[i]) confirmar('Apagar "' + l[i].p + '"?', function () { l.splice(i, 1); faqGuardar(l); painel(); }); }; });
+}
+function formFaq(i) {
+  var l = faqLer(), novo = i < 0, f = novo ? { p: "", r: "" } : l[i]; if (!f) return;
+  $("barra").style.display = "none";
+  ecra('<h2>' + (novo ? "Nova resposta" : "Editar resposta") + '</h2><div class="cx"><label>Pergunta do cliente</label><input type="text" id="fq-p" maxlength="120" placeholder="ex.: Fazem entregas no Namibe?" value="' + esc(f.p) + '">' +
+    '<label>Resposta do bot</label><input type="text" id="fq-r" maxlength="400" placeholder="ex.: Sim, entregamos no Namibe em 24 horas." value="' + esc(f.r) + '">' +
+    '<p class="nota">Usa as palavras principais da pergunta. Os dados do negócio (horário, morada, pagamento) já são respondidos automaticamente.</p><p class="nota err" id="fq-m"></p>' +
+    '<button class="p" id="fq-ok">Guardar</button><button class="s" id="fq-cn" style="width:100%;margin-top:10px">Cancelar</button></div>');
+  $("fq-cn").onclick = painel;
+  $("fq-ok").onclick = function () {
+    var p = limpo($("fq-p").value, 120), r = limpo($("fq-r").value, 400);
+    if (!p || !r) { $("fq-m").textContent = "Escreve a pergunta e a resposta."; return; }
+    if (novo && l.length >= 30) { $("fq-m").textContent = "Máximo de 30 respostas."; return; }
+    if (novo) l.push({ p: p, r: r }); else l[i] = { p: p, r: r };
+    faqGuardar(l); painel();
+  };
+}
+
 /* ---------- criar e editar a loja (sem codigo) ---------- */
 var DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 var PAGAR = ["Dinheiro", "Multicaixa", "Transferência", "Unitel Money"];
@@ -650,12 +685,12 @@ function gerarSQL(v) {
     var corpo = R[i][1] === null ? pad + "    SHOW CATALOG(catalogo.txt)" : pad + '    REPLY "' + q(R[i][1]) + '"';
     return pad + "WHEN CONTAINS (" + kw(R[i][0]) + ") {\n" + corpo + "\n" + pad + "} OTHERWISE {\n" + ninho(i + 1, pad + "    ") + "\n" + pad + "}";
   }
-  return 'CREATE BOT "' + nm + '"\nCREATE TABLE Context() PREVENT DEFAULT\n\nON START {\n    REPLY "Olá! Bem-vindo à ' + nm + '. Escreve ajuda para ver o que posso fazer."\n}\n\nON MESSAGE {\n    INSERT INTO Context()\n' + ninho(0, "    ") + "\n}\n\nRUN BOT\n";
+  return 'CREATE BOT "' + nm + '"\nCREATE TABLE Context() PREVENT DEFAULT\n\nON START {\n    REPLY "' + (v.boasvindas ? q(v.boasvindas) : "Olá! Bem-vindo à " + nm + ". Escreve ajuda para ver o que posso fazer.") + '"\n}\n\nON MESSAGE {\n    INSERT INTO Context()\n' + ninho(0, "    ") + "\n}\n\nRUN BOT\n";
 }
 function valoresAtuais() {
   var c = lerConfig(), n = c.negocio || {}, h = n.horario || {};
   return { nome: n.nome || "", slogan: n.slogan || "", whatsapp: n.whatsapp || "", telefone: n.telefone || "", morada: n.morada || "", abre: h.abre || "08:00", fecha: h.fecha || "18:00",
-    dias: Array.isArray(h.dias) ? h.dias : [1, 2, 3, 4, 5, 6], entrega: n.entrega || "", pagamentos: Array.isArray(n.pagamentos) ? n.pagamentos : ["Dinheiro", "Multicaixa"], promocao: n.promocao || "", trocas: n.trocas || "", cor: /^#[0-9a-f]{6}$/i.test(c.cor || "") ? c.cor : CORES[0], nif: n.nif || "", logo: n.logo || "", redes: redesMapa(n.redes) };
+    dias: Array.isArray(h.dias) ? h.dias : [1, 2, 3, 4, 5, 6], entrega: n.entrega || "", pagamentos: Array.isArray(n.pagamentos) ? n.pagamentos : ["Dinheiro", "Multicaixa"], promocao: n.promocao || "", trocas: n.trocas || "", cor: /^#[0-9a-f]{6}$/i.test(c.cor || "") ? c.cor : CORES[0], nif: n.nif || "", logo: n.logo || "", redes: redesMapa(n.redes), boasvindas: n.boasvindas || "" };
 }
 function comprimirLogo(file) {
   return new Promise(function (ok, falha) {
@@ -682,13 +717,13 @@ function comprimirLogo(file) {
 }
 function logoAtual() { var f = S.f[pre() + "logo.txt"], t = typeof f === "string" ? f.trim() : ""; return /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(t) ? t : ""; }
 function formLoja(modo) {
-  var v = modo === "editar" ? valoresAtuais() : { nome: "", slogan: "", whatsapp: "", telefone: "", morada: "", abre: "08:00", fecha: "18:00", dias: [1, 2, 3, 4, 5, 6], entrega: "", pagamentos: ["Dinheiro", "Multicaixa"], redes: {}, promocao: "", trocas: "", cor: CORES[0], nif: "", logo: "" };
+  var v = modo === "editar" ? valoresAtuais() : { nome: "", slogan: "", whatsapp: "", telefone: "", morada: "", abre: "08:00", fecha: "18:00", dias: [1, 2, 3, 4, 5, 6], entrega: "", pagamentos: ["Dinheiro", "Multicaixa"], redes: {}, boasvindas: "", promocao: "", trocas: "", cor: CORES[0], nif: "", logo: "" };
   var I = function (id, lab, val, ph, mx) { return '<label>' + lab + '</label><input type="text" id="' + id + '" maxlength="' + (mx || 80) + '" placeholder="' + esc(ph || "") + '" value="' + esc(val) + '">'; };
   var logo = modo === "editar" ? logoAtual() : "", logoMudou = false;
   $("barra").style.display = "none";
   ecra('<h2>' + (modo === "editar" ? "Dados do negócio" : "Criar a minha loja") + '</h2><div class="cx">' +
     '<label>Logotipo (opcional)</label><div class="foto"><div class="im" id="f-lg">' + (logo ? '<img alt="" src="' + esc(logo) + '">' : "Logo") + '</div><div class="bt"><button type="button" class="s" id="f-lg-esc">Escolher imagem</button><button type="button" class="s" id="f-lg-rm">Remover</button></div></div><input type="file" id="f-lg-fi" accept="image/*" style="display:none">' +
-    I("f-nome", "Nome da loja", v.nome, "ex.: Loja Kixi", 40) + I("f-nif", "NIF (opcional, aparece na fatura)", v.nif, "ex.: 5000000000", 20) + REDES.map(function (x) { return I("f-r-" + x[0], x[1] + " (opcional)", (v.redes && v.redes[x[0]]) || "", "@utilizador ou link", 200); }).join("") + I("f-slogan", "Frase curta (opcional)", v.slogan, "ex.: Moda e calçado em Luanda") +
+    I("f-nome", "Nome da loja", v.nome, "ex.: Loja Kixi", 40) + I("f-nif", "NIF (opcional, aparece na fatura)", v.nif, "ex.: 5000000000", 20) + I("f-bv", "Mensagem de boas-vindas (opcional)", v.boasvindas, "ex.: Olá! Bem-vindo. Em que posso ajudar?", 160) + REDES.map(function (x) { return I("f-r-" + x[0], x[1] + " (opcional)", (v.redes && v.redes[x[0]]) || "", "@utilizador ou link", 200); }).join("") + I("f-slogan", "Frase curta (opcional)", v.slogan, "ex.: Moda e calçado em Luanda") +
     I("f-wa", "WhatsApp para receber pedidos", v.whatsapp, "ex.: 923 000 000", 20) + I("f-tel", "Telefone (opcional)", v.telefone, "ex.: 923 000 000", 20) + I("f-mor", "Morada", v.morada, "ex.: Rua Principal, n.º 10, Luanda", 160) +
     '<label>Horário</label><div style="display:flex;gap:8px;align-items:center"><input type="time" id="f-abre" value="' + esc(v.abre) + '" style="flex:1;padding:10px;font:inherit;border:1px solid var(--border);border-radius:3px;background:var(--bg);color:var(--text)"><span class="nota">às</span><input type="time" id="f-fecha" value="' + esc(v.fecha) + '" style="flex:1;padding:10px;font:inherit;border:1px solid var(--border);border-radius:3px;background:var(--bg);color:var(--text)"></div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + DIAS.map(function (d, i) { return '<label style="display:flex;align-items:center;gap:4px;margin:0;font-size:14px;color:var(--text)"><input type="checkbox" class="f-dia" value="' + i + '"' + (v.dias.indexOf(i) >= 0 ? " checked" : "") + '>' + d + '</label>'; }).join("") + '</div>' +
@@ -712,7 +747,7 @@ function formLoja(modo) {
     var dias = [].slice.call(document.querySelectorAll(".f-dia:checked")).map(function (x) { return +x.value }), abre = $("f-abre").value, fecha = $("f-fecha").value;
     if (!dias.length || !abre || !fecha) { ms("Indica os dias e a hora de abrir e fechar."); return; }
         var novo = { nome: nome, slogan: limpo($("f-slogan").value, 80), whatsapp: wa, telefone: numeroWA($("f-tel").value), morada: limpo($("f-mor").value, 160), horario: { abre: abre, fecha: fecha, dias: dias },
-      horarioTexto: textoDias(dias) + ", " + horaCurta(abre) + "-" + horaCurta(fecha), entrega: limpo($("f-ent").value, 300), promocao: limpo($("f-promo").value, 200), trocas: limpo($("f-trocas").value, 300), nif: limpo($("f-nif").value, 20), redes: REDES.map(function (x) { var u = redeUrl(x, $("f-r-" + x[0]).value); return u ? { nome: x[1], url: u } : null; }).filter(Boolean) };
+      horarioTexto: textoDias(dias) + ", " + horaCurta(abre) + "-" + horaCurta(fecha), entrega: limpo($("f-ent").value, 300), promocao: limpo($("f-promo").value, 200), trocas: limpo($("f-trocas").value, 300), nif: limpo($("f-nif").value, 20), boasvindas: limpo($("f-bv").value, 160), redes: REDES.map(function (x) { var u = redeUrl(x, $("f-r-" + x[0]).value); return u ? { nome: x[1], url: u } : null; }).filter(Boolean) };
     Object.keys(novo).forEach(function (k) { if (novo[k] === "" || (Array.isArray(novo[k]) && !novo[k].length)) delete novo[k]; });
     if (modo === "editar") guardarDados(novo, cor, logoMudou ? logo : null, logoMudou); else criarLoja(novo, cor, logo);
   };
@@ -723,7 +758,7 @@ function redeUrl(x, t) { t = String(t || "").trim(); if (!t) return ""; if (/^ht
 function guardarDados(neg, cor, logo, logoMudou) {
   var c = lerConfig(), velho = c.negocio || {};
   c.cor = cor; c.negocio = Object.assign({}, velho, { catalogo: velho.catalogo || "catalogo.txt" });
-  ["slogan", "telefone", "morada", "horario", "horarioTexto", "entrega", "promocao", "trocas", "nif", "redes"].forEach(function (k) { delete c.negocio[k]; });
+  ["slogan", "telefone", "morada", "horario", "horarioTexto", "entrega", "promocao", "trocas", "nif", "redes", "boasvindas"].forEach(function (k) { delete c.negocio[k]; });
   Object.assign(c.negocio, neg);
   if (logoMudou) { if (logo) { S.f[pre() + "logo.txt"] = logo; c.negocio.logo = "logo.txt"; } else { S.f[pre() + "logo.txt"] = ""; delete c.negocio.logo; if (S.pub[S.caminho]) S.removidos["logo.txt"] = 1; } }
   S.f[pre() + "lume.config.txt"] = JSON.stringify(c, null, 2);
