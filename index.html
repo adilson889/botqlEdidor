@@ -318,10 +318,44 @@ async function entrar(codigo, lembrar) {
   $("sair").style.display = "";
   lista();
 }
-function listaTabs(a) { return '<div class="tabs"><button type="button" data-lt="meus"' + (a === "meus" ? ' class="on"' : "") + '>Os meus bots</button><button type="button" data-lt="explorar"' + (a === "explorar" ? ' class="on"' : "") + '>Explorar bots</button></div>'; }
-function ligarListaTabs() { Array.prototype.forEach.call(document.querySelectorAll("[data-lt]"), function (b) { b.onclick = function () { if (b.getAttribute("data-lt") === "meus") listaMeus(); else listaExplorar(); }; }); }
-function lista() { if (S.listaAba === "explorar") listaExplorar(); else listaMeus(); }
+function listaTabs(a) { return '<div class="tabs"><button type="button" data-lt="meus"' + (a === "meus" ? ' class="on"' : "") + '>Os meus bots</button><button type="button" data-lt="explorar"' + (a === "explorar" ? ' class="on"' : "") + '>Explorar bots</button><button type="button" data-lt="ativos"' + (a === "ativos" ? ' class="on"' : "") + '>Bots ativos</button></div>'; }
+function ligarListaTabs() { Array.prototype.forEach.call(document.querySelectorAll("[data-lt]"), function (b) { b.onclick = function () { var t = b.getAttribute("data-lt"); if (t === "meus") listaMeus(); else if (t === "ativos") listaAtivos(); else listaExplorar(); }; }); }
+function lista() { if (S.listaAba === "explorar") listaExplorar(); else if (S.listaAba === "ativos") listaAtivos(); else listaMeus(); }
 function precoModelo(m) { return +m.preco > 0 ? Number(m.preco).toLocaleString("pt-PT") + " Kz" : "Grátis"; }
+async function listaAtivos() {
+  S.listaAba = "ativos"; S.id = ""; $("barra").style.display = "none"; $("tit").textContent = "Bots ativos";
+  ecra(listaTabs("ativos") + '<p class="nota">A carregar bots...</p>'); ligarListaTabs();
+  var r; try { r = await post("/api/botql/feed", {}); } catch (e) { r = { ok: false, d: {} }; }
+  if (S.listaAba !== "ativos") return;
+  if (!r.ok) { ecra(listaTabs("ativos") + '<div class="cx"><p class="nota err">Não foi possível carregar os bots. Verifica a ligação e tenta de novo.</p><button class="s" id="mrep">Tentar de novo</button></div>'); ligarListaTabs(); $("mrep").onclick = listaAtivos; return; }
+  S.feed = r.d.bots || [];
+  var h = S.feed.length ? '<input id="fq" type="search" placeholder="Procurar bots" style="width:100%;box-sizing:border-box;margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:3px;background:var(--bg2);color:var(--text);font:inherit">' + '<div id="fl"></div>' : '<div class="cx"><p class="nota">Ainda não há bots ativos para mostrar.</p></div>';
+  ecra(listaTabs("ativos") + h); ligarListaTabs();
+  if (S.feed.length) { $("fq").oninput = pintarFeed; pintarFeed(); }
+}
+function pintarFeed() {
+  var q = limpo($("fq").value, 40).toLowerCase(), box = $("fl");
+  var ls = S.feed.filter(function (b) { return !q || (b.nome + " " + b.slogan).toLowerCase().indexOf(q) >= 0; });
+  box.innerHTML = ls.length ? ls.map(function (b) {
+    var foto = b.logo ? '<img alt="" src="' + API + '/api/botql/feed/' + encodeURIComponent(b.id) + '/logo">' : esc((b.nome || "?").charAt(0).toUpperCase());
+    return '<div class="mdl"><div class="mf">' + foto + '</div><div class="mi"><div class="mn">' + esc(b.nome) + '</div><div class="mm"><span class="pr">Online</span> · ' + b.visitas + ' visitas · ' + b.mensagens + ' msgs</div><div class="md">' + esc(b.slogan || "") + '</div><button class="s" data-fd="' + esc(b.id) + '">Ver detalhes</button></div></div>';
+  }).join("") : '<p class="nota">Nenhum bot encontrado.</p>';
+  Array.prototype.forEach.call(box.querySelectorAll("[data-fd]"), function (bt) { bt.onclick = function () { abrirDetalheFeed(bt.getAttribute("data-fd")); }; });
+}
+async function abrirDetalheFeed(id) {
+  var caixa = $("prem-caixa"); caixa.innerHTML = '<button class="fecho" onclick="fecharPremium()">Fechar</button><p class="nota">A carregar...</p>'; $("prem-overlay").classList.add("show");
+  var r; try { r = await post("/api/botql/feed/" + encodeURIComponent(id), {}); } catch (e) { r = { ok: false, d: {} }; }
+  if (!r.ok) { caixa.innerHTML = '<button class="fecho" onclick="fecharPremium()">Fechar</button><h3>Bot indisponível</h3><p class="prem-txt">Este bot já não está visível.</p>'; return; }
+  var d = r.d, linhas = [["Morada", d.morada], ["Horário", d.horario], ["Entrega", d.entrega]].filter(function (x) { return x[1]; })
+    .map(function (x) { return '<div class="prem-conta"><div><span>' + x[0] + '</span>' + esc(x[1]) + '</div></div>'; }).join("");
+  var prods = d.produtos && d.produtos.length ? '<div class="prem-sec">Produtos (' + d.totalProdutos + ')</div>' + d.produtos.map(function (p) { return '<div class="prem-conta"><div>' + esc(p.nome) + '</div><b>' + esc(p.preco || "") + '</b></div>'; }).join("") : "";
+  var desde = d.desde ? new Date(d.desde).toLocaleDateString("pt-PT") : "";
+  caixa.innerHTML = '<button class="fecho" onclick="fecharPremium()">Fechar</button><h3>' + esc(d.nome) + '</h3>' +
+    '<p class="prem-txt">' + esc(d.slogan || "Sem descrição.") + '</p>' +
+    '<div class="num"><div><strong>' + d.visitas + '</strong><span>Visitas</span></div><div><strong>' + d.mensagens + '</strong><span>Mensagens</span></div></div>' +
+    (desde ? '<p class="nota">Ativo desde ' + esc(desde) + '</p>' : "") + linhas + prods +
+    '<div class="prem-botoes"><button onclick="window.open(\'https://botql.vercel.app/' + encodeURIComponent(id) + '\',\'_blank\')">Abrir o bot</button><button class="sec" onclick="fecharPremium()">Fechar</button></div>';
+}
 async function listaExplorar() {
   S.listaAba = "explorar"; S.id = ""; $("barra").style.display = "none"; $("tit").textContent = "Explorar bots";
   ecra(listaTabs("explorar") + '<p class="nota">A carregar modelos...</p>'); ligarListaTabs();
@@ -542,7 +576,14 @@ function ligarLink() {
 async function resumoExtra(d) {
   var est = $("estado"); if (!est) return;
   var pausado = !!d.pausado;
-  est.innerHTML = '<div class="plano"><div><span class="tag' + (pausado ? "" : " ativo") + '">' + (pausado ? "Pausado" : "Online") + '</span><div class="nota" style="margin-top:6px">' + (pausado ? "O bot mostra uma mensagem de indisponível aos clientes." : "O bot está a atender os clientes.") + '</div></div><button class="s" id="bt-pausa">' + (pausado ? "Retomar" : "Pausar") + '</button></div>';
+  est.innerHTML = '<div class="plano"><div><span class="tag' + (pausado ? "" : " ativo") + '">' + (pausado ? "Pausado" : "Online") + '</span><div class="nota" style="margin-top:6px">' + (pausado ? "O bot mostra uma mensagem de indisponível aos clientes." : "O bot está a atender os clientes.") + '</div></div><button class="s" id="bt-pausa">' + (pausado ? "Retomar" : "Pausar") + '</button></div>' +
+    '<div class="plano" style="margin-top:10px"><div><span class="tag' + (d.visivel === false ? "" : " ativo") + '">' + (d.visivel === false ? "Escondido" : "Visível") + '</span><div class="nota" style="margin-top:6px">' + (d.visivel === false ? "O teu bot não aparece em Bots ativos." : "O teu bot aparece em Bots ativos para outros donos.") + '</div></div><button class="s" id="bt-feed">' + (d.visivel === false ? "Mostrar" : "Esconder") + '</button></div>';
+  $("bt-feed").onclick = function () {
+    var b = this, v = d.visivel === false; b.disabled = true;
+    post("/api/botql/" + encodeURIComponent(S.id) + "/visibilidade", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, visivel: v }).then(function (r) {
+      if (r.d && r.d.sucesso) { d.visivel = v; resumoExtra(d); } else { b.disabled = false; $("bmsg").textContent = "Não foi possível alterar."; }
+    }).catch(function () { b.disabled = false; $("bmsg").textContent = "Sem ligação. Tenta outra vez."; });
+  };
   $("bt-pausa").onclick = function () {
     var b = this; b.disabled = true;
     post("/api/botql/" + encodeURIComponent(S.id) + "/pausar", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, pausado: !pausado }).then(function (r) {
