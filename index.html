@@ -59,9 +59,9 @@ a.lk{color:var(--text);font-weight:600}
 /* ---------- premium (folha) ---------- */
 .cod{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--border);border-radius:3px;padding:9px 12px;margin-top:12px;background:var(--bg)}.cod small{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}.cod code{font-size:15px;font-weight:600;letter-spacing:.5px;word-break:break-all}.cod button{flex:none;margin:0;width:auto}
 .tabs{display:flex;position:sticky;top:61px;z-index:4;background:var(--bg);border-bottom:1px solid var(--border);margin:-16px -16px 14px;padding:0}.tabs button{flex:1;margin:0;width:auto;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;padding:12px 2px;font-size:13px;font-weight:600;color:var(--muted)}.tabs button.on{color:var(--text);border-bottom-color:var(--text)}
-#prem-overlay,#mod-overlay{position:fixed;inset:0;background:rgba(247,247,247,.88);display:none;z-index:50;align-items:center;justify-content:center;padding:16px}
+#prem-overlay,#mod-overlay{position:fixed;inset:0;background:rgba(0,0,0,.12);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:none;z-index:50;align-items:center;justify-content:center;padding:16px}
 #mod-overlay{z-index:60}#mod-overlay.show{display:flex}
-#mod-caixa{background:var(--bg);border:1px solid var(--border);border-radius:4px;width:100%;max-width:360px;padding:18px 16px;box-shadow:none}
+#mod-caixa{background:var(--bg);border:1px solid var(--border);border-radius:12px;width:100%;max-width:360px;padding:18px 16px;box-shadow:0 8px 28px rgba(0,0,0,.10)}
 #mod-caixa h3{margin:0 0 8px;font-size:16px;font-weight:600}#mod-caixa p{margin:0 0 16px;font-size:14px;line-height:1.5;color:var(--muted)}
 #mod-caixa .bs{display:flex;gap:8px}#mod-caixa .bs button{flex:1;margin:0;width:auto}
 button:focus,button:focus-visible,#prem-overlay :focus,#mod-overlay :focus{outline:none!important;box-shadow:none!important}#prem-overlay input:focus{border-color:var(--border)}
@@ -71,7 +71,7 @@ button:focus,button:focus-visible,#prem-overlay :focus,#mod-overlay :focus{outli
 .prem-cp{flex:none;background:transparent;border:1px solid var(--border);border-radius:3px;padding:6px 12px;font:inherit;font-size:13px;color:var(--text);cursor:pointer}
 .mdl{display:flex;gap:12px;border:1px solid var(--border);border-radius:4px;background:var(--bg2);padding:10px;margin-bottom:10px}.mdl .mf{flex:none;width:92px;height:92px;border:1px solid var(--border);border-radius:3px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--muted);overflow:hidden}.mdl .mf img{width:100%;height:100%;object-fit:cover;display:block}.mdl .mi{flex:1;min-width:0;display:flex;flex-direction:column}.mdl .mn{font-weight:600;font-size:15px}.mdl .mm{font-size:12px;color:var(--muted);margin:2px 0 4px}.mdl .md{font-size:13px;line-height:1.45;color:var(--text);margin-bottom:8px;flex:1}.mdl .pr{display:inline-block;border:1px solid var(--border);border-radius:3px;padding:1px 7px;font-size:12px;font-weight:600;color:var(--text);background:var(--bg3)}.mdl button{align-self:flex-start}
 #prem-overlay.show{display:flex}
-#prem-caixa{background:var(--bg);border:1px solid var(--border);border-radius:4px;box-shadow:none;width:100%;max-width:560px;max-height:86vh;overflow:auto;padding:18px 16px 22px}
+#prem-caixa{background:var(--bg);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.10);width:100%;max-width:560px;max-height:86vh;overflow:auto;padding:18px 16px 22px}
 #prem-caixa h3{margin:0 0 6px;font-size:17px;font-weight:600}
 #prem-caixa .fecho{float:right;background:transparent;border:1px solid var(--border);border-radius:3px;padding:5px 10px;font:inherit;font-size:13px;color:var(--text);cursor:pointer}
 .prem-txt{font-size:14px;color:var(--muted);line-height:1.5;margin:0 0 14px}
