@@ -391,7 +391,7 @@ async function abrirDetalheFeed(id) {
   if (!r.ok) { caixa.innerHTML = '<button class="fecho" onclick="fecharPremium()">Fechar</button><h3>Bot indisponível</h3><p class="prem-txt">Este bot já não está visível.</p>'; return; }
   var d = r.d, linhas = [["Morada", d.morada], ["Horário", d.horario], ["Entrega", d.entrega]].filter(function (x) { return x[1]; })
     .map(function (x) { return '<div class="prem-conta"><div><span>' + x[0] + '</span>' + esc(x[1]) + '</div></div>'; }).join("");
-  var prods = d.produtos && d.produtos.length ? '<div class="prem-sec">Produtos (' + d.totalProdutos + ')</div>' + d.produtos.map(function (p) { return '<div class="prem-conta"><div>' + esc(p.nome) + '</div><b>' + esc(p.preco || "") + '</b></div>'; }).join("") : "";
+  var prods = d.produtos && d.produtos.length ? '<div class="prem-sec">Produtos (' + d.totalProdutos + ')</div>' + d.produtos.map(function (p) { var u = !p.img ? "" : (p.img.charAt(0) === "/" ? API + p.img : p.img); return '<div class="prem-conta" style="align-items:center;gap:10px"><div style="display:flex;align-items:center;gap:10px;min-width:0">' + (u ? '<img alt="" referrerpolicy="no-referrer" src="' + esc(u) + '" style="width:44px;height:44px;object-fit:cover;border-radius:4px;border:1px solid var(--border);flex:none">' : '') + '<div>' + esc(p.nome) + '</div></div><b>' + esc(p.preco || "") + '</b></div>'; }).join("") : "";
   var desde = d.desde ? new Date(d.desde).toLocaleDateString("pt-PT") : "";
   caixa.innerHTML = '<button class="fecho" onclick="fecharPremium()">Fechar</button><h3>' + esc(d.nome) + '</h3>' +
     '<p class="prem-txt">' + esc(d.slogan || "Sem descrição.") + '</p>' +
