@@ -115,7 +115,7 @@ button:focus,button:focus-visible,#prem-overlay :focus,#mod-overlay :focus{outli
 </style>
 </head>
 <body>
-<div id="topo"><b id="tit">O meu negócio</b><button id="sair" style="display:none">Sair</button></div>
+<div id="topo"><button id="voltar-topo" style="display:none" aria-label="Voltar">‹ Voltar</button><b id="tit">O meu negócio</b><button id="sair" style="display:none">Sair</button></div>
 <main id="m"></main>
 <div id="barra"><div class="in"><div class="nota" id="bmsg"></div><button class="p" id="pub">Publicar alterações</button></div></div>
 
@@ -256,7 +256,8 @@ function pararPolling() { if (S.pollingId) { clearInterval(S.pollingId); S.polli
 
 /* ---------- ecras ---------- */
 function ecra(html) { $("m").innerHTML = html; }
-function entrada(msg) {
+function topoVoltar(v) { var b = $("voltar-topo"); if (!b) return; b.style.display = v ? "" : "none"; b.onclick = function () { if (S.mudou) confirmar("Tens alterações por publicar. Sair mesmo assim?", function () { S.mudou = false; lista(); }, "Voltar", "Sair"); else lista(); }; }
+function entrada(msg) { topoVoltar(false);
   $("sair").style.display = "none"; $("barra").style.display = "none"; $("tit").textContent = "";
   ecra('<div class="login">' +
     '<div class="topo">' +
@@ -322,7 +323,7 @@ function listaTabs(a) { return '<div class="tabs"><button type="button" data-lt=
 function ligarListaTabs() { Array.prototype.forEach.call(document.querySelectorAll("[data-lt]"), function (b) { b.onclick = function () { var t = b.getAttribute("data-lt"); if (t === "meus") listaMeus(); else if (t === "ativos") listaAtivos(); else listaExplorar(); }; }); }
 function lista() { if (S.listaAba === "explorar") listaExplorar(); else if (S.listaAba === "ativos") listaAtivos(); else listaMeus(); }
 function precoModelo(m) { return +m.preco > 0 ? Number(m.preco).toLocaleString("pt-PT") + " Kz" : "Grátis"; }
-async function listaAtivos() {
+async function listaAtivos() { topoVoltar(false);
   S.listaAba = "ativos"; S.id = ""; $("barra").style.display = "none"; $("tit").textContent = "Bots ativos";
   ecra(listaTabs("ativos") + '<p class="nota">A carregar bots...</p>'); ligarListaTabs();
   var r; try { r = await post("/api/botql/feed", {}); } catch (e) { r = { ok: false, d: {} }; }
@@ -356,7 +357,7 @@ async function abrirDetalheFeed(id) {
     (desde ? '<p class="nota">Ativo desde ' + esc(desde) + '</p>' : "") + linhas + prods +
     '<div class="prem-botoes"><button onclick="window.open(\'https://botql.vercel.app/' + encodeURIComponent(id) + '\',\'_blank\')">Abrir o bot</button><button class="sec" onclick="fecharPremium()">Fechar</button></div>';
 }
-async function listaExplorar() {
+async function listaExplorar() { topoVoltar(false);
   S.listaAba = "explorar"; S.id = ""; $("barra").style.display = "none"; $("tit").textContent = "Explorar bots";
   ecra(listaTabs("explorar") + '<p class="nota">A carregar modelos...</p>'); ligarListaTabs();
   var r; try { r = await post("/api/botql/modelos/lista", { deviceId: S.conta.deviceId, codigo: S.conta.codigo }); } catch (e) { r = { ok: false, d: {} }; }
@@ -424,7 +425,7 @@ async function enviarCompra() {
   } catch (e) { erroCompra(e.message || "Não foi possível enviar. Tenta de novo."); b.disabled = false; }
 }
 
-function listaMeus() {
+function listaMeus() { topoVoltar(false);
   document.documentElement.style.removeProperty("--r"); document.documentElement.style.removeProperty("--rc");
   S.id = ""; $("barra").style.display = "none"; $("tit").textContent = "Os meus bots";
   var ks = Object.keys(S.f).filter(function (k) { return /\.sql$/i.test(k) && typeof S.f[k] === "string" && (S.pub[k] || k.indexOf("/") > 0); });
@@ -654,7 +655,7 @@ function aplicarAba(n) {
   document.querySelectorAll("[data-tab]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-tab") === n); });
 }
 function painel() {
-  $("barra").style.display = "block";
+  $("barra").style.display = "block"; topoVoltar(true);
   var pode = S.mudou && (premiumAtivo() || restam24h() > 0) && !S.premPendente;
   $("pub").disabled = !pode;
   $("bmsg").textContent = S.premPendente ? "Pedido de Premium pendente." : (restam24h() === 0 && !premiumAtivo() ? "Sem publicações disponíveis hoje." : (S.mudou ? "Há alterações por publicar." : ""));
