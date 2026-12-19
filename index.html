@@ -256,6 +256,20 @@ function pararPolling() { if (S.pollingId) { clearInterval(S.pollingId); S.polli
 
 /* ---------- ecras ---------- */
 function ecra(html) { $("m").innerHTML = html; }
+function apagarBot() {
+  var nome = S.nome || "este bot", caminho = S.caminho, id = S.id, pa = pre();
+  confirmar('Apagar "' + nome + '" para sempre? Os clientes deixam de poder usar o link e os dados perdem-se.', async function () {
+    try {
+      if (id) {
+        var r = await post("/api/botql/" + encodeURIComponent(id) + "/apagar", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, nomeArquivo: caminho });
+        if (!r.ok) { confirmar(r.d.erro || "Não foi possível apagar. Tenta de novo.", function () {}, "Apagar bot", "Ok"); return; }
+      }
+      Object.keys(S.f).forEach(function (k) { if (k === caminho || (pa && k.indexOf(pa) === 0)) delete S.f[k]; });
+      delete S.pub[caminho]; S.mudou = false; S.id = ""; S.itens = []; S.removidos = {};
+      S.listaAba = "meus"; lista();
+    } catch (e) { confirmar("Sem ligação. Tenta outra vez.", function () {}, "Apagar bot", "Ok"); }
+  }, "Apagar bot", "Apagar");
+}
 function topoVoltar(v) { var b = $("voltar-topo"); if (!b) return; b.style.display = v ? "" : "none"; b.onclick = function () { if (S.mudou) confirmar("Tens alterações por publicar. Sair mesmo assim?", function () { S.mudou = false; lista(); }, "Voltar", "Sair"); else lista(); }; }
 function entrada(msg) { topoVoltar(false);
   $("sair").style.display = "none"; $("barra").style.display = "none"; $("tit").textContent = "";
@@ -690,6 +704,7 @@ function painel() {
     '</div><div class="aba" data-aba="pedidos"><div id="resumo"></div></div><div class="aba" data-aba="bot"><h2>Dados do negócio</h2><div class="cx"><p class="nota">Nome, WhatsApp, horário, morada, entrega, pagamento e promoção. É o que o bot usa para responder aos clientes.</p><button class="s" id="edneg">Editar dados</button></div>' +
     '<h2>Respostas do bot</h2>' + faqLista() + '<h2>Formas de pagamento</h2>' + pagLista() + '<h2>Link e QR code</h2>' + blocoLink() + '</div><div class="aba" data-aba="conta">' +
     '<h2>Conta</h2><div class="cx">' + blocoCodigo(false).replace('margin-top:12px','') + blocoPerfil() + '<p class="nota">Guarda este código. É a única forma de entrares na tua conta noutro telemóvel. Não o partilhes com ninguém.</p></div>' +
+    '<h2>Apagar bot</h2><div class="cx"><p class="nota">Apaga este bot e todos os seus dados (produtos, respostas, estatísticas). O link deixa de funcionar. Não dá para desfazer.</p><button class="s" id="bt-apagar" style="color:var(--err);border-color:var(--err)">Apagar este bot</button></div>' +
     '</div><div class="aba" data-aba="produtos"><h2>Os meus produtos</h2>';
   if (!S.itens.length) h += '<div class="cx"><p class="nota">Ainda não tens produtos. Toca em "Adicionar produto".</p></div>';
   S.itens.forEach(function (it, i) {
@@ -698,7 +713,7 @@ function painel() {
   h += '<button class="p" id="novo">Adicionar produto</button><button class="s" id="varios" style="width:100%;margin-top:10px">Adicionar vários de uma vez</button><p class="nota">Fotos: ' + nFotos() + " de " + MAX_FOTOS + ". Depois de mexer, toca em Publicar alterações.</p>";
   h += '</div>'; h = tabsBarra() + h; ecra(h); aplicarAba(S.aba || "inicio");
   document.querySelectorAll("[data-tab]").forEach(function (b) { b.onclick = function () { aplicarAba(b.getAttribute("data-tab")); window.scrollTo(0, 0); }; });
-  $("volta").onclick = lista; $("edneg").onclick = function () { formLoja("editar"); }; pagLigar(); faqLigar(); ligarLink();
+  $("volta").onclick = lista; $("bt-apagar").onclick = apagarBot; $("edneg").onclick = function () { formLoja("editar"); }; pagLigar(); faqLigar(); ligarLink();
   $("cplink").onclick = function () { var l = LINK(); try { navigator.clipboard.writeText(l); } catch (e) {} $("bmsg").className = "nota ok"; $("bmsg").textContent = "Link copiado: " + l; $("barra").style.display = "block"; };
   $("novo").onclick = function () { form(-1); };
   $("varios").onclick = formVarios;
