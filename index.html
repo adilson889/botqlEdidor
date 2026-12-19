@@ -352,7 +352,7 @@ async function usarModelo(m, b) {
   var caminho = pasta + "/" + nome + ".sql", neg = { nome: nome, catalogo: "catalogo.txt" };
   S.pasta = pasta; S.caminho = caminho; S.nome = nome; S.id = ""; S.itens = []; S.removidos = {}; S.pag = [];
   S.f[caminho] = r.d.sql; S.f[pasta + "/catalogo.txt"] = "Produtos {\n}\n";
-  S.f[pasta + "/lume.config.txt"] = JSON.stringify({ painel: true, cor: "#F2F2F2", usar_lume: false, ordem: "bot-primeiro", negocio: neg }, null, 2);
+  S.f[pasta + "/lume.config.txt"] = JSON.stringify({ painel: true, cor: "#F2F2F2", usar_lume: true, ordem: "bot-primeiro", negocio: neg }, null, 2);
   S.mudou = true; aplicarCor(); $("tit").textContent = nome;
   ecra('<p class="nota">A criar o teu bot...</p>'); $("barra").style.display = "block";
   await publicar();
@@ -643,7 +643,7 @@ function painel() {
 function aplicar() {
   S.f[pre() + nomeCat()] = escCat(S.itens);
   var cfgK = pre() + "lume.config.txt", j = {}; try { j = JSON.parse(S.f[cfgK] || "{}") || {}; } catch (e) { j = {}; }
-  if (S.f[cfgK] === undefined) { j.usar_lume = false; j.ordem = "bot-primeiro"; }
+  if (S.f[cfgK] === undefined) { j.usar_lume = true; j.ordem = "bot-primeiro"; }
   j.negocio = j.negocio && typeof j.negocio === "object" ? j.negocio : {};
   var ch = S.f[cfgK] === undefined;
   if (!j.negocio.catalogo) { j.negocio.catalogo = nomeCat(); ch = true; }
@@ -1017,7 +1017,7 @@ async function criarLoja(neg, cor, logo) {
   if (logo) { S.f[pasta + "/logo.txt"] = logo; neg.logo = "logo.txt"; }
   S.f[caminho] = gerarSQL(neg);
   S.f[pasta + "/catalogo.txt"] = "Produtos {\n}\n";
-  S.f[pasta + "/lume.config.txt"] = JSON.stringify({ painel: true, cor: cor, usar_lume: false, ordem: "bot-primeiro", negocio: neg }, null, 2);
+  S.f[pasta + "/lume.config.txt"] = JSON.stringify({ painel: true, cor: cor, usar_lume: true, ordem: "bot-primeiro", negocio: neg }, null, 2);
   S.mudou = true; aplicarCor(); $("tit").textContent = neg.nome;
   ecra('<p class="nota">A criar a tua loja...</p>'); $("barra").style.display = "block";
   await publicar();
