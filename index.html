@@ -318,6 +318,31 @@ async function entrar(codigo, lembrar) {
   if (S.premPendente) iniciarPollingPremium();
   $("sair").style.display = "";
   lista();
+  recuperarPerdidos();
+}
+/* Bots publicados que a conta nao tem guardados (ex.: sincronizacao falhou): vai buscar ao servidor */
+async function recuperarPerdidos() {
+  try {
+    var ids = {}; Object.keys(S.pub).forEach(function (k) { ids[S.pub[k]] = k; });
+    var r = await getJSON("/api/botql/meus?deviceId=" + encodeURIComponent(S.conta.deviceId) + "&codigo=" + encodeURIComponent(S.conta.codigo));
+    var lista0 = (r.d && r.d.bots) || [], novo = false;
+    for (var i = 0; i < lista0.length; i++) {
+      var b = lista0[i], k = ids[b.id];
+      if (k && typeof S.f[k] === "string") continue;
+      var g = await getJSON("/api/botql/" + encodeURIComponent(b.id));
+      if (!g.d || !g.d.sql) continue;
+      if (!k) {
+        var nome = limpo(b.nome || g.d.nome || "Bot", 40).replace(/[\/\\]/g, " ").trim() || "Bot", pasta = slug(nome), base = pasta, n = 2;
+        while (Object.keys(S.f).some(function (x) { return x.indexOf(pasta + "/") === 0; })) pasta = base + "-" + (n++);
+        k = pasta + "/" + nome + ".sql"; S.pub[k] = b.id;
+      }
+      var pa = k.slice(0, k.lastIndexOf("/") + 1);
+      S.f[k] = g.d.sql;
+      Object.keys(g.d.arquivos || {}).forEach(function (nm) { if (S.f[pa + nm] === undefined) S.f[pa + nm] = g.d.arquivos[nm]; });
+      novo = true;
+    }
+    if (novo && $("nova") && S.listaAba !== "explorar" && S.listaAba !== "ativos") listaMeus();
+  } catch (e) {}
 }
 function listaTabs(a) { return '<div class="tabs"><button type="button" data-lt="meus"' + (a === "meus" ? ' class="on"' : "") + '>Os meus bots</button><button type="button" data-lt="explorar"' + (a === "explorar" ? ' class="on"' : "") + '>Explorar bots</button><button type="button" data-lt="ativos"' + (a === "ativos" ? ' class="on"' : "") + '>Bots ativos</button></div>'; }
 function ligarListaTabs() { Array.prototype.forEach.call(document.querySelectorAll("[data-lt]"), function (b) { b.onclick = function () { var t = b.getAttribute("data-lt"); if (t === "meus") listaMeus(); else if (t === "ativos") listaAtivos(); else listaExplorar(); }; }); }
