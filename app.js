@@ -2065,7 +2065,120 @@ if ('serviceWorker' in navigator) {
         agendarSincronizacao();
     })();
 
+    // ==========================================================
+    // Modelos do BAB (admin): enviar, editar e apagar modelos do "Explorar bots"
+    // ==========================================================
+    const ADM_TOKEN_KEY = 'bab_admin_token';
+    let admFoto = '';
+    function admToken() { try { return localStorage.getItem(ADM_TOKEN_KEY) || ''; } catch (e) { return ''; } }
+    function admVal(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+    function abrirModelosAdmin() {
+        fecharMenu();
+        admFoto = '';
+        abrirFolha('Modelos do BAB',
+            '<div class="adm-m">' +
+            '<label>Código de acesso do admin</label><input id="adm-token" type="password" autocomplete="off" value="' + escapeHtml(admToken()) + '">' +
+            '<div id="adm-lista" class="modelos-estado">Escreve o código e carrega em Atualizar.</div>' +
+            '<h4 style="margin:16px 0 4px">Enviar ou editar modelo</h4>' +
+            '<input type="hidden" id="adm-id">' +
+            '<label>Nome</label><input id="adm-nome" maxlength="60">' +
+            '<label>Categoria</label><input id="adm-cat" maxlength="30" placeholder="ex.: Lojas">' +
+            '<label>Preço em Kz (0 = grátis)</label><input id="adm-preco" type="number" min="0" value="0">' +
+            '<label>Descrição</label><textarea id="adm-desc" rows="3" maxlength="400"></textarea>' +
+            '<label>Foto</label><input id="adm-foto" type="file" accept="image/*" onchange="admEscolherFoto(this)">' +
+            '<img id="adm-prev" alt="" style="display:none;width:80px;height:80px;object-fit:cover;margin-top:8px;border-radius:4px">' +
+            '<label>Código do bot</label><textarea id="adm-sql" rows="8" spellcheck="false" style="font-family:monospace;font-size:12px"></textarea>' +
+            '<button type="button" onclick="admUsarAberto()" style="margin-top:6px">Usar o ficheiro aberto no editor</button>' +
+            '</div>',
+            '<button onclick="admAtualizar()">Atualizar</button><button onclick="admGuardar()">Enviar modelo</button><button onclick="fecharFolha()">Fechar</button>');
+        if (admToken()) admAtualizar();
+    }
+    function admUsarAberto() {
+        if (!ficheiroAtual) { mostrarToast('Abre primeiro um bot.'); return; }
+        document.getElementById('adm-sql').value = editorArea.value;
+        if (!admVal('adm-nome')) document.getElementById('adm-nome').value = String(ficheiroAtual).split('/').pop().replace(/\.sql$/i, '');
+        mostrarToast('Código do ficheiro copiado.');
+    }
+    function admEscolherFoto(inp) {
+        const f = inp.files && inp.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = function () {
+            const im = new Image();
+            im.onload = function () {
+                const k = Math.min(1, 360 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+                c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+                c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+                admFoto = c.toDataURL('image/jpeg', 0.72);
+                const pv = document.getElementById('adm-prev'); pv.src = admFoto; pv.style.display = 'block';
+            };
+            im.src = r.result;
+        };
+        r.readAsDataURL(f);
+    }
+    async function admChamar(rota, corpo) {
+        const t = admVal('adm-token').trim() || admToken();
+        try { localStorage.setItem(ADM_TOKEN_KEY, t); } catch (e) {}
+        const resp = await fetch(URL_API_BOTQL + '/api/premium/modelos/' + rota, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(Object.assign({ token: t }, corpo))
+        });
+        let d = {}; try { d = await resp.json(); } catch (e) {}
+        if (resp.status === 403) throw new Error('Código de acesso inválido.');
+        if (!resp.ok || !d.sucesso) throw new Error(d.erro || 'Falhou.');
+        return d;
+    }
+    async function admAtualizar() {
+        const box = document.getElementById('adm-lista'); if (!box) return;
+        const t = admVal('adm-token').trim();
+        try { localStorage.setItem(ADM_TOKEN_KEY, t); } catch (e) {}
+        box.textContent = 'A carregar...';
+        try {
+            const resp = await fetch(URL_API_BOTQL + '/api/premium/modelos/json?token=' + encodeURIComponent(t));
+            if (resp.status === 403) throw new Error('Código de acesso inválido.');
+            const d = await resp.json();
+            const ms = d.modelos || [];
+            box.innerHTML = ms.length ? ms.map(function (m) {
+                return '<div class="modelo-card"><div class="modelo-corpo"><div class="modelo-nome">' + escapeHtml(m.nome) + '</div>' +
+                    '<div class="modelo-descricao">' + escapeHtml(m.categoria || '') + ' · ' + (+m.preco > 0 ? m.preco + ' Kz' : 'Grátis') + '</div>' +
+                    '<button type="button" data-ed="' + escapeHtml(m.id) + '">Editar</button> <button type="button" data-ap="' + escapeHtml(m.id) + '">Apagar</button></div></div>';
+            }).join('') : 'Ainda não há modelos enviados.';
+            box.querySelectorAll('[data-ed]').forEach(function (b) { b.onclick = function () { admEditar(b.getAttribute('data-ed')); }; });
+            box.querySelectorAll('[data-ap]').forEach(function (b) { b.onclick = function () { admApagar(b.getAttribute('data-ap')); }; });
+        } catch (e) { box.textContent = e.message || 'Não foi possível carregar.'; }
+    }
+    async function admEditar(id) {
+        try {
+            const t = admVal('adm-token').trim();
+            const resp = await fetch(URL_API_BOTQL + '/api/premium/modelos/ver?id=' + encodeURIComponent(id) + '&token=' + encodeURIComponent(t));
+            const m = await resp.json();
+            document.getElementById('adm-id').value = m.id || '';
+            document.getElementById('adm-nome').value = m.nome || '';
+            document.getElementById('adm-cat').value = m.categoria || '';
+            document.getElementById('adm-preco').value = m.preco || 0;
+            document.getElementById('adm-desc').value = m.descricao || '';
+            document.getElementById('adm-sql').value = m.sql || '';
+            admFoto = m.foto || '';
+            const pv = document.getElementById('adm-prev'); pv.src = admFoto; pv.style.display = admFoto ? 'block' : 'none';
+            document.getElementById('folha-corpo').scrollTop = 99999;
+            mostrarToast('Modelo carregado. Edita e envia.');
+        } catch (e) { mostrarToast('Não foi possível carregar o modelo.'); }
+    }
+    async function admApagar(id) {
+        if (!confirm('Apagar este modelo?')) return;
+        try { await admChamar('apagar', { id: id }); mostrarToast('Modelo apagado.'); admAtualizar(); } catch (e) { mostrarToast(e.message); }
+    }
+    async function admGuardar() {
+        try {
+            await admChamar('guardar', { id: admVal('adm-id'), nome: admVal('adm-nome'), categoria: admVal('adm-cat'), preco: admVal('adm-preco'), descricao: admVal('adm-desc'), foto: admFoto, sql: admVal('adm-sql') });
+            mostrarToast('Modelo enviado.');
+            ['adm-id', 'adm-nome', 'adm-cat', 'adm-desc', 'adm-sql'].forEach(function (i) { document.getElementById(i).value = ''; });
+            document.getElementById('adm-preco').value = 0; admFoto = ''; document.getElementById('adm-prev').style.display = 'none';
+            admAtualizar();
+        } catch (e) { mostrarToast(e.message); }
+    }
+
     Object.assign(window, {
+        abrirModelosAdmin, admUsarAberto, admEscolherFoto, admAtualizar, admGuardar,
         abrirSidebar, fecharSidebar, abrirBot, apagarBot,
         mostrarNovoBot, confirmarNovoBot, confirmarApagarBot,
         mostrarNovoFicheiro, confirmarNovoFicheiro, apagarPasta, alternarPasta,

@@ -1031,3 +1031,5 @@ padding:48px 0; color:var(--muted); font-size:15px; font-weight:normal; text-ali
 width:34px; height:34px; border:3px solid var(--border); border-top-color:var(--r);
 border-radius:50%; animation:spin-girar 0.8s linear infinite;
 }
+
+.adm-m label{display:block;font-size:12px;opacity:.7;margin:10px 0 4px}.adm-m input,.adm-m textarea{width:100%;box-sizing:border-box;padding:9px;border:1px solid rgba(128,128,128,.4);border-radius:6px;font:inherit;font-size:14px;background:transparent;color:inherit}.adm-m button{padding:7px 12px;margin-top:6px}
