@@ -167,6 +167,26 @@ function logoDono(n, inicial) {
   if (!src && /^https:\/\//.test((n && n.logo) || "")) src = n.logo;
   return src ? '<img alt="" src="' + esc(src) + '">' : esc(inicial || "?");
 }
+function blocoPerfil() {
+  var p = (S.estado && S.estado.perfil) || {};
+  return '<div class="cod" style="margin-top:10px"><div><small>Nome e WhatsApp</small><code style="font-size:14px">' + esc(p.nome || "Sem nome") + ' · ' + esc(p.contacto || "sem número") + '</code></div><button type="button" class="s" onclick="editarPerfil()">Editar</button></div>';
+}
+function editarPerfil() {
+  var p = (S.estado && S.estado.perfil) || {}, o = $("mod-overlay"), c = $("mod-caixa");
+  c.innerHTML = '<h3>O meu perfil</h3><label>Nome</label><input type="text" id="pf-n" maxlength="60" value="' + esc(p.nome || "") + '"><label>WhatsApp</label><input type="tel" id="pf-c" maxlength="15" value="' + esc(p.contacto || "") + '"><p class="nota err" id="pf-m"></p><div class="bs"><button type="button" class="s" id="mod-n">Cancelar</button><button type="button" class="p" id="mod-s">Guardar</button></div>';
+  var f = function () { o.classList.remove("show"); };
+  $("mod-n").onclick = f; o.onclick = function (e) { if (e.target === o) f(); };
+  $("mod-s").onclick = function () {
+    var n = limpo($("pf-n").value, 60), ct = String($("pf-c").value || "").replace(/[^0-9]/g, "");
+    if (!n || ct.length < 9) { $("pf-m").textContent = "Escreve o nome e um WhatsApp válido."; return; }
+    post("/api/botql/conta/perfil", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, nome: n, contacto: ct }).then(function (r) {
+      if (r.d && r.d.sucesso) { S.estado = S.estado || {}; S.estado.perfil = r.d.perfil; f(); painel(); } else $("pf-m").textContent = (r.d && r.d.erro) || "Não foi possível guardar.";
+    }).catch(function () { $("pf-m").textContent = "Sem ligação."; });
+  };
+  o.classList.add("show");
+}
+window.editarPerfil = editarPerfil;
+window.copiarCodigo = copiarCodigo;
 function copiarCodigo(b) { try { navigator.clipboard.writeText(S.conta.codigo); } catch (e) {} if (b) { b.textContent = "Copiado"; setTimeout(function () { b.textContent = "Copiar"; }, 1500); } }
 function blocoCodigo(banner) {
   if (!S.conta || !S.conta.codigo) return "";
@@ -254,10 +274,24 @@ function entrada(msg) {
   $("ent").onclick = function () { entrar($("cod").value.trim(), $("lembrar").checked); };
   $("reg").onclick = registar;
 }
-async function registar() {
-  var em = $("em"); em.textContent = "A criar a conta..."; $("reg").disabled = true;
-  var r; try { r = await post("/api/botql/conta/criar", {}); } catch (e) { em.textContent = "Sem ligação. Tenta outra vez."; $("reg").disabled = false; return; }
-  if (!r.ok || !r.d.codigo) { em.textContent = r.d.erro || "Não foi possível criar a conta."; $("reg").disabled = false; return; }
+function registar() {
+  ecra('<div class="login"><div class="topo"><div class="marca">' + logoHTML("B") + '</div><div class="sigla">BAB</div><div class="sub">Criar conta</div></div>' +
+    '<div class="lab">O teu nome</div><div class="campo"><div class="ico">' + ICO.user + '</div><input type="text" id="rg-n" maxlength="60" autocomplete="name" placeholder="ex.: Maria Silva"></div>' +
+    '<div class="lab">O teu WhatsApp</div><div class="campo"><div class="ico">' + ICO.user + '</div><input type="tel" id="rg-c" maxlength="15" autocomplete="tel" placeholder="ex.: 923111222"></div>' +
+    '<p class="nota">Usamos só para te contactar sobre a tua conta.</p><button class="btn" id="rg-ok"><span>Criar conta</span></button>' +
+    '<div class="msg nota err" id="em"></div><div class="rodape"><button type="button" id="rg-v">Voltar</button></div></div>');
+  $("rg-v").onclick = function () { entrada(""); };
+  $("rg-ok").onclick = function () {
+    var n = limpo($("rg-n").value, 60), c = String($("rg-c").value || "").replace(/[^0-9]/g, "");
+    if (!n) { $("em").textContent = "Escreve o teu nome."; return; }
+    if (c.length < 9) { $("em").textContent = "Escreve um número de WhatsApp válido."; return; }
+    criarConta(n, c);
+  };
+}
+async function criarConta(nome, contacto) {
+  var em = $("em"); em.textContent = "A criar a conta..."; $("rg-ok").disabled = true;
+  var r; try { r = await post("/api/botql/conta/criar", { nome: nome, contacto: contacto }); } catch (e) { em.textContent = "Sem ligação. Tenta outra vez."; $("rg-ok").disabled = false; return; }
+  if (!r.ok || !r.d.codigo) { em.textContent = r.d.erro || "Não foi possível criar a conta."; $("rg-ok").disabled = false; return; }
   var cod = r.d.codigo;
   ecra('<div class="login"><div class="topo"><div class="marca">' + logoHTML("B") + '</div><div class="sigla">BAB</div><div class="sub">Conta criada</div></div>' +
     '<div class="cx" style="text-align:center"><p class="nota">Este é o teu código. É a tua senha: guarda-o (print ou nota). Sem ele não recuperas a conta.</p><div style="font-size:26px;font-weight:700;letter-spacing:2px;margin:10px 0">' + esc(cod) + '</div>' +
@@ -503,7 +537,7 @@ function painel() {
     '<h2>Link e QR code</h2>' + blocoLink() + '<h2>Estado do bot</h2><div class="cx" id="estado"><p class="nota">A carregar...</p></div><h2>Atividade</h2><div class="num" id="num"><div><strong>-</strong><span>Mensagens</span></div><div><strong>-</strong><span>Visitas</span></div></div>' +
     '<div id="resumo"></div><h2>Dados do negócio</h2><div class="cx"><p class="nota">Nome, WhatsApp, horário, morada, entrega, pagamento e promoção. É o que o bot usa para responder aos clientes.</p><button class="s" id="edneg">Editar dados</button></div>' +
     '<h2>Respostas do bot</h2>' + faqLista() + '<h2>Formas de pagamento</h2>' + pagLista() +
-    '<h2>Conta</h2><div class="cx">' + blocoCodigo(false).replace('margin-top:12px','') + '<p class="nota">Guarda este código. É a única forma de entrares na tua conta noutro telemóvel. Não o partilhes com ninguém.</p></div>' +
+    '<h2>Conta</h2><div class="cx">' + blocoCodigo(false).replace('margin-top:12px','') + blocoPerfil() + '<p class="nota">Guarda este código. É a única forma de entrares na tua conta noutro telemóvel. Não o partilhes com ninguém.</p></div>' +
     '<h2>Os meus produtos</h2>';
   if (!S.itens.length) h += '<div class="cx"><p class="nota">Ainda não tens produtos. Toca em "Adicionar produto".</p></div>';
   S.itens.forEach(function (it, i) {
