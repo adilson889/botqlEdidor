@@ -266,6 +266,9 @@ function apagarBot() {
       }
       Object.keys(S.f).forEach(function (k) { if (k === caminho || (pa && k.indexOf(pa) === 0)) delete S.f[k]; });
       delete S.pub[caminho]; S.mudou = false; S.id = ""; S.itens = []; S.removidos = {};
+      var bs = {}, ax = {}; Object.keys(S.f).forEach(function (n) { (/\.sql$/i.test(n) ? bs : ax)[n] = S.f[n]; });
+      var sy = await post("/api/botql/conta/sincronizar", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, bots: bs, ficheiros: ax });
+      if (!sy.ok) { confirmar(sy.d.erro || "Não foi possível atualizar a conta. Tenta de novo.", function () {}, "Apagar bot", "Ok"); }
       S.listaAba = "meus"; lista();
     } catch (e) { confirmar("Sem ligação. Tenta outra vez.", function () {}, "Apagar bot", "Ok"); }
   }, "Apagar bot", "Apagar");
