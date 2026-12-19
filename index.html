@@ -393,7 +393,7 @@ async function enviarCompra() {
 function listaMeus() {
   document.documentElement.style.removeProperty("--r"); document.documentElement.style.removeProperty("--rc");
   S.id = ""; $("barra").style.display = "none"; $("tit").textContent = "Os meus bots";
-  var ks = Object.keys(S.pub).filter(function (k) { return /\.sql$/i.test(k) && S.f[k] !== undefined; });
+  var ks = Object.keys(S.f).filter(function (k) { return /\.sql$/i.test(k) && typeof S.f[k] === "string" && (S.pub[k] || k.indexOf("/") > 0); });
   var novoBtn = '<button class="p" id="nova">Criar ' + (ks.length ? "outra loja" : "a minha loja") + '</button>';
   S.listaAba = "meus"; ecra(listaTabs("meus") + (ks.length ? ks.map(function (k, i) {
     var n = k.split("/").pop().replace(/\.sql$/i, "");
