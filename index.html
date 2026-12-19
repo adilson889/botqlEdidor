@@ -431,7 +431,9 @@ function listaMeus() {
   var novoBtn = '<button class="p" id="nova">Criar ' + (ks.length ? "outra loja" : "a minha loja") + '</button>';
   S.listaAba = "meus"; ecra(listaTabs("meus") + (ks.length ? ks.map(function (k, i) {
     var n = k.split("/").pop().replace(/\.sql$/i, "");
-    return '<div class="cx bot" data-i="' + i + '"><b>' + esc(n) + '</b><button class="s">Abrir</button></div>';
+    var pa = k.indexOf("/") > 0 ? k.slice(0, k.lastIndexOf("/") + 1) : "", lg = String(S.f[pa + "logo.txt"] || "").trim();
+    var ft = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(lg) ? '<img alt="" src="' + lg + '">' : esc((n || "?").charAt(0).toUpperCase());
+    return '<div class="mdl bot" data-i="' + i + '" style="align-items:center;cursor:pointer"><div class="mf" style="width:56px;height:56px;font-size:22px">' + ft + '</div><div class="mi" style="justify-content:center"><div class="mn">' + esc(n) + '</div><div class="mm">' + (S.pub[k] ? "Publicado" : "Rascunho") + '</div></div><button class="s">Abrir</button></div>';
   }).join("") + blocoCodigo(false) : '<div class="cx"><p class="nota">Ainda não tens nenhuma loja. Cria a tua em 1 minuto: responde a algumas perguntas e o assistente fica pronto.</p></div>') + novoBtn);
   ligarListaTabs();
   $("nova").onclick = function () { formLoja("criar"); };
