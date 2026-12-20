@@ -636,18 +636,28 @@ async function resumoExtra(d) {
       h += '<h2>De onde vieram</h2><div class="cx"><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;border:1px solid var(--border);padding:6px">Origem</th><th style="border:1px solid var(--border);padding:6px">Visitas</th><th style="border:1px solid var(--border);padding:6px">Pedidos</th></tr>' +
         ks.map(function (k) { return '<tr><td style="border:1px solid var(--border);padding:6px">' + esc(k) + '</td><td style="border:1px solid var(--border);padding:6px;text-align:center">' + ((oa[k] || {}).visitas || 0) + '</td><td style="border:1px solid var(--border);padding:6px;text-align:center">' + ((op[k] || {}).pedidos || 0) + '</td></tr>'; }).join("") + '</table></div>';
     }
-    var ul = (p.ultimos || []).filter(function (u) { return u.id; }).slice(0, 15), ROT = { novo: "Novo", confirmado: "Confirmado", entregue: "Entregue", cancelado: "Cancelado" };
+    var ul = (p.ultimos || []).filter(function (u) { return u.id; }).slice(0, 15), ROT = { novo: "Novo", verificar: "Verificar pagamento", pago: "Pago", confirmado: "Confirmado", entregue: "Entregue", cancelado: "Cancelado" };
     if (ul.length) {
       h += '<h2>Últimos pedidos</h2>' + ul.map(function (u, i) {
         var c = u.cliente || {}, tel = String(c.telefone || ""); if (tel.length === 9) tel = "244" + tel;
-        var msg = { novo: "recebemos o seu pedido", confirmado: "o seu pedido foi confirmado", entregue: "o seu pedido foi entregue. Obrigado e volte sempre", cancelado: "o seu pedido foi cancelado" }[u.estado || "novo"];
+        var msg = { novo: "recebemos o seu pedido", verificar: "recebemos o seu pedido e vamos confirmar o pagamento", pago: "o seu pagamento foi confirmado", confirmado: "o seu pedido foi confirmado", entregue: "o seu pedido foi entregue. Obrigado e volte sempre", cancelado: "o seu pedido foi cancelado" }[u.estado || "novo"];
         var wa = tel ? "https://wa.me/" + tel + "?text=" + encodeURIComponent("Olá" + (c.nome ? " " + c.nome : "") + ", " + msg + (c.fatura ? " (fatura " + c.fatura + ")" : "") + ".") : "";
-        return '<div class="cx"><div class="plano"><div><b>' + (u.total ? (+u.total).toLocaleString("pt-PT") + " Kz" : "Sob consulta") + '</b><div class="nota">' + new Date(u.quando).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + '</div></div><span class="tag' + (u.estado === "entregue" || u.estado === "confirmado" ? " ativo" : "") + '">' + ROT[u.estado || "novo"] + '</span></div>' +
-          '<p class="nota">' + esc((u.itens || []).map(function (x) { return x.qtd + " x " + x.nome; }).join(", ")) + (c.nome ? "<br>" + esc(c.nome) + (c.telefone ? " · " + esc(c.telefone) : "") + (c.local ? " · " + esc(c.local) : "") : "") + '</p>' +
-          '<div class="acc" style="margin:0">' + ["confirmado", "entregue", "cancelado"].filter(function (e) { return e !== u.estado; }).map(function (e) { return '<button class="s" data-pe="' + i + '|' + e + '">' + ROT[e] + '</button>'; }).join("") + (wa ? '<a class="lk" target="_blank" rel="noopener" href="' + wa + '">Avisar cliente</a>' : "") + '</div></div>';
+        return '<div class="cx"><div class="plano"><div><b>' + (u.total ? (+u.total).toLocaleString("pt-PT") + " Kz" : "Sob consulta") + '</b><div class="nota">' + new Date(u.quando).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + '</div></div><span class="tag' + (u.estado === "entregue" || u.estado === "confirmado" || u.estado === "pago" ? " ativo" : "") + '">' + ROT[u.estado || "novo"] + '</span></div>' +
+          '<p class="nota">' + esc((u.itens || []).map(function (x) { return x.qtd + " x " + x.nome; }).join(", ")) + (c.nome ? "<br>" + esc(c.nome) + (c.telefone ? " · " + esc(c.telefone) : "") + (c.local ? " · " + esc(c.local) : "") : "") + (u.pagamento ? "<br>Pagamento no chat: " + (u.pagamento.auto ? "confirmado automaticamente" : "por confirmar" + (u.pagamento.motivo ? " (" + esc(u.pagamento.motivo) + ")" : "")) : "") + '</p>' + (u.pagamento && !u.pagamento.auto ? '<div class="acc" style="margin:0 0 8px"><button class="s" data-pc="' + i + '">Ver comprovativo</button></div><div id="cmp' + i + '"></div>' : "") +
+          '<div class="acc" style="margin:0">' + ["pago", "confirmado", "entregue", "cancelado"].filter(function (e) { return e !== u.estado; }).map(function (e) { return '<button class="s" data-pe="' + i + '|' + e + '">' + ROT[e] + '</button>'; }).join("") + (wa ? '<a class="lk" target="_blank" rel="noopener" href="' + wa + '">Avisar cliente</a>' : "") + '</div></div>';
       }).join("");
     }
     rs.innerHTML = h;
+    Array.prototype.forEach.call(rs.querySelectorAll("[data-pc]"), function (b) {
+      b.onclick = function () {
+        var i = +b.getAttribute("data-pc"), u = ul[i], z = $("cmp" + i); b.disabled = true;
+        post("/api/botql/" + encodeURIComponent(S.id) + "/comprovativo", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, pedidoId: u.id }).then(function (r) {
+          b.disabled = false; var f = r.d && r.d.foto;
+          if (!f) { z.innerHTML = '<p class="nota">Sem comprovativo guardado.</p>'; return; }
+          z.innerHTML = /^data:application\/pdf/.test(f) ? '<a class="lk" target="_blank" rel="noopener" href="' + f + '">Abrir PDF</a>' : '<img src="' + f + '" style="max-width:100%;border-radius:8px">';
+        }).catch(function () { b.disabled = false; });
+      };
+    });
     Array.prototype.forEach.call(rs.querySelectorAll("[data-pe]"), function (b) {
       b.onclick = function () {
         var a = b.getAttribute("data-pe").split("|"), u = ul[+a[0]]; b.disabled = true;
