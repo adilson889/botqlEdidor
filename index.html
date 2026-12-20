@@ -58,7 +58,7 @@ a.lk{color:var(--text);font-weight:600}
 
 /* ---------- premium (folha) ---------- */
 .cod{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--border);border-radius:3px;padding:9px 12px;margin-top:12px;background:var(--bg)}.cod small{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}.cod code{font-size:15px;font-weight:600;letter-spacing:.5px;word-break:break-all}.cod button{flex:none;margin:0;width:auto}
-.tabs{display:flex;position:sticky;top:61px;z-index:4;background:var(--bg);border-bottom:1px solid var(--border);margin:-16px -16px 14px;padding:0}.tabs button{flex:1;margin:0;width:auto;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;padding:12px 2px;font-size:13px;font-weight:600;color:var(--muted)}.tabs button.on{color:var(--text);border-bottom-color:var(--text)}
+.tabs{display:flex;position:sticky;top:61px;z-index:4;background:var(--bg);border-bottom:1px solid var(--border);margin:-16px -16px 14px;padding:0}.tabs button{flex:1;margin:0;width:auto;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;padding:12px 2px;font-size:13px;font-weight:600;color:var(--muted)}.tabs button.on{color:var(--text);border-bottom-color:var(--text)}.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.ico{width:18px;height:18px;flex-shrink:0}.tabs button{position:relative}.tx{white-space:nowrap}.bdg{position:absolute;top:5px;left:calc(50% + 6px);background:#d32f2f;color:#fff;border-radius:9px;min-width:16px;height:16px;line-height:16px;padding:0 4px;font-size:10px;text-align:center}@media (min-width:1000px) and (orientation:landscape){.tabs button{flex-direction:row;justify-content:flex-start;gap:12px}.bdg{position:static;margin-left:6px}}
 #prem-overlay,#mod-overlay{position:fixed;inset:0;background:rgba(0,0,0,.12);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:none;z-index:50;align-items:center;justify-content:center;padding:16px}
 #mod-overlay{z-index:60}#mod-overlay.show{display:flex}
 #mod-caixa{background:var(--bg);border:1px solid var(--border);border-radius:12px;width:100%;max-width:360px;padding:18px 16px;box-shadow:0 8px 28px rgba(0,0,0,.10)}
@@ -362,7 +362,9 @@ async function recuperarPerdidos() {
     if (novo && $("nova") && S.listaAba !== "explorar" && S.listaAba !== "ativos") listaMeus();
   } catch (e) {}
 }
-function listaTabs(a) { return '<div class="tabs"><button type="button" data-lt="meus"' + (a === "meus" ? ' class="on"' : "") + '>Os meus bots</button><button type="button" data-lt="explorar"' + (a === "explorar" ? ' class="on"' : "") + '>Explorar bots</button><button type="button" data-lt="ativos"' + (a === "ativos" ? ' class="on"' : "") + '>Bots ativos</button></div>'; }
+var ICO = { meus: '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M9 4h6M9 14h.01M15 14h.01"/>', explorar: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>', ativos: '<path d="M3 12h4l3-8 4 16 3-8h4"/>', inicio: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>', pedidos: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', produtos: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>', bot: '<path d="M12 4v3M5 9h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z"/><path d="M9 14h.01M15 14h.01"/>', conta: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>' };
+function ic(n) { return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICO[n] || "") + '</svg>'; }
+function listaTabs(a) { return '<div class="tabs"><button type="button" data-lt="meus"' + (a === "meus" ? ' class="on"' : "") + '>' + ic("meus") + '<span class="tx">Os meus bots</span></button><button type="button" data-lt="explorar"' + (a === "explorar" ? ' class="on"' : "") + '>' + ic("explorar") + '<span class="tx">Explorar bots</span></button><button type="button" data-lt="ativos"' + (a === "ativos" ? ' class="on"' : "") + '>' + ic("ativos") + '<span class="tx">Bots ativos</span></button></div>'; }
 function ligarListaTabs() { Array.prototype.forEach.call(document.querySelectorAll("[data-lt]"), function (b) { b.onclick = function () { var t = b.getAttribute("data-lt"); if (t === "meus") listaMeus(); else if (t === "ativos") listaAtivos(); else listaExplorar(); }; }); }
 function lista() { if (S.listaAba === "explorar") listaExplorar(); else if (S.listaAba === "ativos") listaAtivos(); else listaMeus(); }
 function precoModelo(m) { return +m.preco > 0 ? Number(m.preco).toLocaleString("pt-PT") + " Kz" : "Grátis"; }
@@ -714,7 +716,7 @@ async function vigiarPedidos() {
     var primeira = !_vig.vistos || _vig.id !== S.id;
     _vig.vistos = ids; _vig.id = S.id;
     var tb = document.querySelector('[data-tab="pedidos"]');
-    if (tb) tb.innerHTML = "Pedidos" + (pend ? ' <span style="background:#d32f2f;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;margin-left:4px">' + pend + "</span>" : "");
+    if (tb) tb.querySelector(".tx").innerHTML = "Pedidos" + (pend ? '<span class="bdg">' + pend + "</span>" : "");
     document.title = (pend ? "(" + pend + ") " : "") + "O meu negócio";
     if (novo && !primeira) {
       bipe();
@@ -725,7 +727,7 @@ async function vigiarPedidos() {
   } catch (e) {}
 }
 if (!_vig.t) _vig.t = setInterval(function () { vigiarPedidos(); }, 20000);
-function tabsBarra() { return '<div class="tabs">' + ABAS.map(function (a) { return '<button type="button" data-tab="' + a[0] + '">' + a[1] + '</button>'; }).join("") + '</div>'; }
+function tabsBarra() { return '<div class="tabs">' + ABAS.map(function (a) { return '<button type="button" data-tab="' + a[0] + '">' + ic(a[0]) + '<span class="tx">' + a[1] + '</span></button>'; }).join("") + '</div>'; }
 function aplicarAba(n) {
   S.aba = n;
   document.querySelectorAll(".aba").forEach(function (d) { d.style.display = d.getAttribute("data-aba") === n ? "" : "none"; });
