@@ -748,9 +748,22 @@ function decorarIcones(root) {
   });
 }
 try { new MutationObserver(function () { decorarIcones(document); }).observe(document.body, { childList: true, subtree: true }); decorarIcones(document); } catch (e) {}
+
+async function carregarInsights() {
+  var z = $("insights"); if (!z || !S.id || !S.conta) return;
+  try {
+    var r = await getJSON("/api/botql/" + encodeURIComponent(S.id) + "/insights?deviceId=" + encodeURIComponent(S.conta.deviceId) + "&codigo=" + encodeURIComponent(S.conta.codigo));
+    var d = r.d; if (!d || !d.sucesso) return;
+    var h = "<h2>Perguntas sem resposta</h2>";
+    h += d.sem.length ? '<div class="cx">' + d.sem.map(function (x) { return '<div class="plano" style="padding:6px 0"><div>' + esc(x.t) + '</div><span class="tag">' + x.n + "x</span></div>"; }).join("") + '<p class="nota" style="margin-top:8px">Adiciona respostas na aba Bot para o bot responder a estas perguntas.</p></div>' : '<div class="cx"><p class="nota">Ainda não há perguntas sem resposta.</p></div>';
+    h += "<h2>Produtos mais procurados</h2>";
+    h += d.prod.length ? '<div class="cx">' + d.prod.map(function (x) { return '<div class="plano" style="padding:6px 0"><div>' + esc(x.nome) + '</div><span class="tag">' + x.n + "x</span></div>"; }).join("") + "</div>" : '<div class="cx"><p class="nota">Ainda não há dados.</p></div>';
+    z.innerHTML = h;
+  } catch (e) {}
+}
 function tabsBarra() { return '<div class="tabs">' + ABAS.map(function (a) { return '<button type="button" data-tab="' + a[0] + '">' + ic(a[0]) + '<span class="tx">' + a[1] + '</span></button>'; }).join("") + '</div>'; }
 function aplicarAba(n) {
-  S.aba = n;
+  S.aba = n; if (n === "pedidos") carregarInsights();
   document.querySelectorAll(".aba").forEach(function (d) { d.style.display = d.getAttribute("data-aba") === n ? "" : "none"; });
   document.querySelectorAll("[data-tab]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-tab") === n); });
 }
@@ -762,7 +775,7 @@ function painel() {
   var h = '<div class="aba" data-aba="inicio">' + banner() + blocoPlano() +
     '<div class="acc"><button class="s" id="volta">‹ Os meus bots</button> <a class="lk" target="_blank" rel="noopener" href="' + LINK() + '">Abrir o meu bot</a><button class="s" id="cplink">Copiar link do bot</button></div>' +
     '<h2>Estado do bot</h2><div class="cx" id="estado"><p class="nota">A carregar...</p></div><h2>Atividade</h2><div class="num" id="num"><div><strong>-</strong><span>Mensagens</span></div><div><strong>-</strong><span>Visitas</span></div></div>' +
-    '</div><div class="aba" data-aba="pedidos"><div id="resumo"></div></div><div class="aba" data-aba="bot"><h2>Dados do negócio</h2><div class="cx"><p class="nota">Nome, WhatsApp, horário, morada, entrega, pagamento e promoção. É o que o bot usa para responder aos clientes.</p><button class="s" id="edneg">Editar dados</button></div>' +
+    '</div><div class="aba" data-aba="pedidos"><div id="resumo"></div><div id="insights"></div></div><div class="aba" data-aba="bot"><h2>Dados do negócio</h2><div class="cx"><p class="nota">Nome, WhatsApp, horário, morada, entrega, pagamento e promoção. É o que o bot usa para responder aos clientes.</p><button class="s" id="edneg">Editar dados</button></div>' +
     '<h2>Respostas do bot</h2>' + faqLista() + '<h2>Formas de pagamento</h2>' + pagLista() + '<h2>Link e QR code</h2>' + blocoLink() + '</div><div class="aba" data-aba="conta">' +
     '<h2>Conta</h2><div class="cx">' + blocoCodigo(false).replace('margin-top:12px','') + blocoPerfil() + '<p class="nota">Guarda este código. É a única forma de entrares na tua conta noutro telemóvel. Não o partilhes com ninguém.</p></div>' +
     '<h2>Apagar bot</h2><div class="cx"><p class="nota">Apaga este bot e todos os seus dados (produtos, respostas, estatísticas). O link deixa de funcionar. Não dá para desfazer.</p><button class="s" id="bt-apagar" style="color:var(--err);border-color:var(--err)">Apagar este bot</button></div>' +
