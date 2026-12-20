@@ -608,9 +608,20 @@ function ligarLink() {
 }
 async function resumoExtra(d) {
   var est = $("estado"); if (!est) return;
-  var pausado = !!d.pausado;
+  var pausado = !!d.pausado, pa = d.pag_auto || { ativo: false, express: "" };
   est.innerHTML = '<div class="plano"><div><span class="tag' + (pausado ? "" : " ativo") + '">' + (pausado ? "Pausado" : "Online") + '</span><div class="nota" style="margin-top:6px">' + (pausado ? "O bot mostra uma mensagem de indisponível aos clientes." : "O bot está a atender os clientes.") + '</div></div><button class="s" id="bt-pausa">' + (pausado ? "Retomar" : "Pausar") + '</button></div>' +
-    '<div class="plano" style="margin-top:10px"><div><span class="tag' + (d.visivel === false ? "" : " ativo") + '">' + (d.visivel === false ? "Escondido" : "Visível") + '</span><div class="nota" style="margin-top:6px">' + (d.visivel === false ? "O teu bot não aparece em Bots ativos." : "O teu bot aparece em Bots ativos para outros donos.") + '</div></div><button class="s" id="bt-feed">' + (d.visivel === false ? "Mostrar" : "Esconder") + '</button></div>';
+    '<div class="plano" style="margin-top:10px"><div><span class="tag' + (d.visivel === false ? "" : " ativo") + '">' + (d.visivel === false ? "Escondido" : "Visível") + '</span><div class="nota" style="margin-top:6px">' + (d.visivel === false ? "O teu bot não aparece em Bots ativos." : "O teu bot aparece em Bots ativos para outros donos.") + '</div></div><button class="s" id="bt-feed">' + (d.visivel === false ? "Mostrar" : "Esconder") + '</button></div>' +
+    '<div class="cx" style="margin-top:10px"><div class="plano"><div><span class="tag' + (pa.ativo ? " ativo" : "") + '">' + (pa.ativo ? "Automático ligado" : "Automático desligado") + '</span><div class="nota" style="margin-top:6px">' + (pa.ativo ? "O PDF original do Multicaixa Express confirma o pagamento sozinho." : "Todos os comprovativos ficam por confirmar por ti.") + '</div></div></div>' +
+    '<input id="pa-ex" type="tel" inputmode="numeric" maxlength="9" placeholder="Número Express (9 dígitos)" value="' + esc(pa.express || "") + '" style="width:100%;margin-top:10px">' +
+    '<div class="acc" style="margin:8px 0 0"><button class="s" id="pa-bt">' + (pa.ativo ? "Desligar automático" : "Ligar automático") + '</button><button class="s" id="pa-gv">Guardar número</button></div></div>';
+  var paSalvar = function (ativo, b) {
+    var ex = ($("pa-ex").value || "").replace(/\D/g, ""); b.disabled = true;
+    post("/api/botql/" + encodeURIComponent(S.id) + "/pagamento-auto", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, ativo: ativo, express: ex }).then(function (r) {
+      if (r.d && r.d.sucesso) { d.pag_auto = r.d.pag_auto; resumoExtra(d); } else { b.disabled = false; $("bmsg").textContent = (r.d && r.d.erro) || "Não foi possível guardar."; }
+    }).catch(function () { b.disabled = false; $("bmsg").textContent = "Sem ligação. Tenta outra vez."; });
+  };
+  $("pa-bt").onclick = function () { paSalvar(!pa.ativo, this); };
+  $("pa-gv").onclick = function () { paSalvar(pa.ativo, this); };
   $("bt-feed").onclick = function () {
     var b = this, v = d.visivel === false; b.disabled = true;
     post("/api/botql/" + encodeURIComponent(S.id) + "/visibilidade", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, visivel: v }).then(function (r) {
