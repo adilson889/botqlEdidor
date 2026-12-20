@@ -436,35 +436,23 @@ async function usarModelo(m, b) {
   if (S.pub[caminho]) { await abrir(caminho); return; }
   painel();
 }
-function abrirCompra(m) { S.mc = { m: m, foto: null, nome: "" }; renderCompra(); $("prem-overlay").classList.add("show"); }
-function erroCompra(t) { var e = $("mc-erro"); if (e) { e.textContent = t || ""; e.style.display = t ? "block" : "none"; } }
+function abrirCompra(m) {
+  S.mc = { m: m }; S.pgFoto = null; S.pgNome = ""; S.pgSel = "";
+  renderCompra(); $("prem-overlay").classList.add("show");
+  carregarMetodos().then(function () { if ($("pg-up")) renderCompra(); });
+}
 function renderCompra() {
-  var caixa = $("prem-caixa"), m = S.mc.m, met = METODOS[0];
-  var contas = met.contas.map(function (c, k) { return '<div class="prem-conta"><div><span>' + esc(c[0]) + '</span><code>' + esc(c[1]) + '</code></div><button type="button" class="prem-cp" data-cp2="' + k + '">Copiar</button></div>'; }).join("");
-  caixa.innerHTML = '<button class="fecho" onclick="fecharPremium()">Fechar</button><h3>' + esc(m.nome) + '</h3>' +
-    '<div class="prem-preco">' + precoModelo(m) + '</div><p class="prem-txt">' + esc(m.descricao || "") + '</p>' +
-    '<div class="prem-sec">Como comprar</div><p class="prem-txt">1. Faça o pagamento. 2. Anexe o comprovativo. 3. O modelo fica disponível na tua conta assim que for aprovado.</p>' + contas +
-    '<div class="prem-sec">Comprovativo</div>' +
-    '<button class="prem-upload' + (S.mc.foto ? " anexado" : "") + '" id="mc-up">' + (S.mc.foto ? esc(S.mc.nome || "Comprovativo anexado") : "Anexar foto do comprovativo") + '</button>' +
-    '<input type="file" id="mc-fi" accept="image/*" style="display:none"><div class="prem-erro" id="mc-erro" style="display:none"></div>' +
-    '<div class="prem-botoes"><button id="mc-env">Enviar comprovativo</button><button class="sec" onclick="fecharPremium()">Agora não</button></div>';
-  Array.prototype.forEach.call(caixa.querySelectorAll("[data-cp2]"), function (bt) {
-    bt.onclick = function () { var v = met.contas[+bt.getAttribute("data-cp2")][1]; try { navigator.clipboard.writeText(v); bt.textContent = "Copiado"; setTimeout(function () { bt.textContent = "Copiar"; }, 1500); } catch (e) {} };
-  });
-  $("mc-up").onclick = function () { $("mc-fi").click(); };
-  $("mc-fi").onchange = function () { var f = this.files && this.files[0]; this.value = ""; if (!f) return; comprimir(f).then(function (d) { S.mc.foto = d; S.mc.nome = f.name; renderCompra(); }).catch(function (e) { erroCompra(e.message); }); };
-  $("mc-env").onclick = enviarCompra;
+  var m = S.mc.m;
+  $("prem-caixa").innerHTML = '<button class="fecho" onclick="fecharPremium()">Fechar</button><h3>' + esc(m.nome) + '</h3><p class="prem-txt">' + esc(m.descricao || "") + '</p>' + pgHtml(precoModelo(m), "pg-btn", "Enviar comprovativo");
+  pgLigar(renderCompra); $("pg-btn").onclick = enviarCompra;
 }
 async function enviarCompra() {
-  if (!S.mc.foto) { erroCompra("Anexa o comprovativo do pagamento."); return; }
-  var b = $("mc-env"); b.disabled = true; erroCompra("");
-  try {
-    var r = await post("/api/botql/modelos/comprar", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, id: S.mc.m.id, foto: S.mc.foto });
-    if (!r.ok) throw new Error(r.d.erro || "O servidor recusou o pedido.");
-    S.mPendentes.push(S.mc.m.id);
-    $("prem-caixa").innerHTML = '<button class="fecho" onclick="fecharPremium()">Fechar</button><h3>Comprovativo enviado</h3><p class="prem-txt">Vamos verificar o pagamento. Assim que for aprovado, o botão "Usar este modelo" fica disponível.</p>';
+  var m = S.mc.m;
+  pgEnviar("modelo", m.id, function (d) {
+    if (d.status === "aprovado") { S.mComprados.push(m.id); } else { S.mPendentes.push(m.id); }
+    pgResultado(d, "Modelo desbloqueado", 'Já podes usar "' + m.nome + '" na aba Explorar bots.');
     if (S.listaAba === "explorar") renderExplorar();
-  } catch (e) { erroCompra(e.message || "Não foi possível enviar. Tenta de novo."); b.disabled = false; }
+  });
 }
 
 function listaMeus() { topoVoltar(false);
@@ -791,9 +779,65 @@ function form(i) {
 }
 
 /* ---------- premium (folha) ---------- */
+/* ---------- pagamento da plataforma (metodos editaveis no admin + PDF Express automatico) ---------- */
+var PG_FIXO = [{ id: "fixo", nome: "Transferência", sigla: "", cor: "", icone: "", conta: "IBAN 0040 0000 97461156101 50\nExpress 921325366\nPayPay 921325366", instrucoes: "Pague por uma das contas abaixo e anexe o comprovativo.", link: "" }];
+async function carregarMetodos() {
+  if (S.pgMetodos) return S.pgMetodos;
+  try { var r = await post("/api/botql/pagamento/metodos", {}); if (r.ok && r.d.metodos && r.d.metodos.length) { S.pgMetodos = r.d.metodos; return S.pgMetodos; } } catch (e) {}
+  S.pgMetodos = PG_FIXO; return S.pgMetodos;
+}
+function refConta() { var h = String(S.conta.deviceId || "").replace(/[^0-9a-fA-F]/g, "").toUpperCase(); return h.slice(-6); }
+function pgMetodo() { var l = S.pgMetodos || PG_FIXO; return l.filter(function (m) { return m.id === S.pgSel; })[0] || l[0]; }
+function pgHtml(valorTxt, idBtn, rotuloBtn) {
+  var l = S.pgMetodos || PG_FIXO, m = pgMetodo();
+  var bts = l.length > 1 ? '<div class="prem-metodos">' + l.map(function (x) { return '<button class="' + (x.id === m.id ? "ativo" : "") + '" data-pgm="' + esc(x.id) + '">' + esc(x.nome) + '</button>'; }).join("") + '</div>' : "";
+  var linhas = String(m.conta || "").split(/\n/).map(function (x) { return x.trim(); }).filter(Boolean).map(function (c, k) {
+    var i = c.lastIndexOf(" "), rot = i > 0 && c.length - i < 40 ? c.slice(0, i) : "", val = i > 0 && c.length - i < 40 ? c.slice(i + 1) : c;
+    return '<div class="prem-conta"><div><span>' + esc(rot) + '</span><code>' + esc(val) + '</code></div><button type="button" class="prem-cp" data-pgc="' + esc(val) + '">Copiar</button></div>';
+  }).join("");
+  var ic = m.icone && /^https?:\/\//.test(m.icone) ? '<img alt="" src="' + esc(m.icone) + '" style="width:40px;height:40px;object-fit:cover;border-radius:6px;border:1px solid var(--border);margin-right:10px">' : "";
+  return '<div class="prem-sec">Ativar agora</div>' +
+    '<p class="prem-txt">1. Faça o pagamento. 2. Anexe o comprovativo. 3. Fica ativo sozinho assim que for confirmado.</p>' + bts +
+    '<div style="display:flex;align-items:center;margin:8px 0">' + ic + '<div class="prem-preco" style="margin:0">' + valorTxt + '</div></div>' + linhas +
+    (m.link ? '<div style="margin:8px 0"><a class="lk" href="' + esc(m.link) + '" target="_blank" rel="noopener">Abrir ' + esc(m.nome) + '</a></div>' : "") +
+    (m.instrucoes ? '<p class="prem-txt">' + esc(m.instrucoes) + '</p>' : "") +
+    '<div class="prem-ben"><b>Ativação automática</b><span>Envie o PDF original do comprovativo Multicaixa Express e ative já. Na mensagem do pagamento escreva <em style="font-style:normal;font-weight:700;letter-spacing:1px">' + esc(refConta()) + '</em>.</span></div>' +
+    '<div class="prem-sec">Comprovativo</div>' +
+    '<button class="prem-upload' + (S.pgFoto ? " anexado" : "") + '" id="pg-up">' + (S.pgFoto ? esc(S.pgNome || "Comprovativo anexado") : "Anexar comprovativo (PDF ou foto)") + '</button>' +
+    '<input type="file" id="pg-fi" accept="application/pdf,image/*" style="display:none"><div class="prem-erro" id="pg-erro" style="display:none"></div>' +
+    '<div class="prem-botoes"><button id="' + idBtn + '">' + rotuloBtn + '</button><button class="sec" onclick="fecharPremium()">Agora não</button></div>';
+}
+function pgErro(t) { var e = $("pg-erro"); if (e) { e.textContent = t || ""; e.style.display = t ? "block" : "none"; } }
+function pgLigar(redesenhar) {
+  var c = $("prem-caixa");
+  Array.prototype.forEach.call(c.querySelectorAll("[data-pgm]"), function (b) { b.onclick = function () { S.pgSel = b.getAttribute("data-pgm"); redesenhar(); }; });
+  Array.prototype.forEach.call(c.querySelectorAll("[data-pgc]"), function (bt) { bt.onclick = function () { try { navigator.clipboard.writeText(bt.getAttribute("data-pgc")); bt.textContent = "Copiado"; setTimeout(function () { bt.textContent = "Copiar"; }, 1500); } catch (e) {} }; });
+  $("pg-up").onclick = function () { $("pg-fi").click(); };
+  $("pg-fi").onchange = function () {
+    var f = this.files && this.files[0]; this.value = ""; if (!f) return;
+    if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) {
+      if (f.size > 1800000) { pgErro("O PDF é demasiado grande."); return; }
+      var r = new FileReader(); r.onload = function () { S.pgFoto = String(r.result); S.pgNome = f.name; redesenhar(); }; r.readAsDataURL(f);
+    } else comprimir(f).then(function (d) { S.pgFoto = d; S.pgNome = f.name; redesenhar(); }).catch(function (e) { pgErro(e.message); });
+  };
+}
+async function pgEnviar(tipo, item, aoFim) {
+  if (!S.pgFoto) { pgErro("Anexa o comprovativo do pagamento."); return; }
+  var b = $("pg-btn"); if (b) b.disabled = true; pgErro("");
+  try {
+    var r = await post("/api/botql/pagamento/pagar", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, tipo: tipo, item: item || "", metodo: pgMetodo().id, foto: S.pgFoto });
+    if (!r.ok) throw new Error(r.d.erro || "O servidor recusou o pedido.");
+    aoFim(r.d);
+  } catch (e) { pgErro(e.message || "Não foi possível enviar. Tenta de novo."); if (b) b.disabled = false; }
+}
+function pgResultado(d, titulo, txtOk) {
+  $("prem-caixa").innerHTML = '<button class="fecho" onclick="fecharPremium()">Fechar</button><h3>' + (d.status === "aprovado" ? titulo : "Comprovativo recebido") + '</h3><p class="prem-txt">' + esc(d.status === "aprovado" ? txtOk : (d.mensagem || "Vamos verificar o pagamento.") + " Assim que for aprovado, fica ativo na tua conta.") + '</p>';
+}
+
 function abrirPremium() {
-  S.premFoto = null; S.premFotoNome = ""; S.premMetodo = "paypay";
+  S.pgFoto = null; S.pgNome = ""; S.pgSel = "";
   renderPremium(); $("prem-overlay").classList.add("show");
+  carregarMetodos().then(function () { if ($("pg-up")) renderPremium(); });
 }
 function fecharPremium() { $("prem-overlay").classList.remove("show"); }
 function metodoAtual() { return METODOS.filter(function (m) { return m.id === S.premMetodo; })[0] || METODOS[0]; }
@@ -824,39 +868,16 @@ function renderPremium() {
     '<h3>BAB Premium</h3><p class="prem-txt"><b>' + PRECO_PREMIUM + ' por mês</b>, cerca de 83 Kz por dia. Uma única venda a mais já paga o plano.</p>' +
     '<div class="prem-sec">O que ganhas</div>' + ben +
     '<div class="prem-sec">Grátis ou Premium</div>' + cmp +
-    '<div class="prem-sec">Ativar agora</div>' +
-    '<p class="prem-txt">1. Faça o pagamento. 2. Anexe o comprovativo. 3. O Premium ativa-se sozinho (30 dias).</p>' +
-    '<div class="prem-metodos">' + metodos + '</div>' +
-    '<div class="prem-preco">' + m.preco + '</div>' + contas +
-    (m.link ? '<div style="margin:8px 0"><a class="lk" href="' + esc(m.link) + '" target="_blank" rel="noopener">Abrir ' + m.rotulo + '</a></div>' : '') +
-    '<p class="prem-txt">' + m.texto + '</p>' +
-    '<div class="prem-sec">Comprovativo</div>' +
-    '<button class="prem-upload' + (S.premFoto ? " anexado" : "") + '" id="prem-up">' + (S.premFoto ? esc(S.premFotoNome || "Comprovativo anexado") : "Anexar foto do comprovativo") + '</button>' +
-    '<input type="file" id="prem-fi" accept="image/*" style="display:none">' +
-    '<div class="prem-erro" id="prem-erro" style="display:none"></div>' +
-    '<div class="prem-botoes"><button id="prem-env">Ativar Premium agora</button><button class="sec" onclick="fecharPremium()">Agora não</button></div>';
-  Array.prototype.forEach.call(caixa.querySelectorAll("[data-cp]"), function (bt) {
-    bt.onclick = function () { var v = m.contas[+bt.getAttribute("data-cp")][1]; try { navigator.clipboard.writeText(v); bt.textContent = "Copiado"; setTimeout(function () { bt.textContent = "Copiar"; }, 1500); } catch (e) {} };
-  });
-  $("prem-up").onclick = function () { $("prem-fi").click(); };
-  $("prem-fi").onchange = function () {
-    var f = this.files && this.files[0]; this.value = ""; if (!f) return;
-    comprimir(f).then(function (d) { S.premFoto = d; S.premFotoNome = f.name; renderPremium(); }).catch(function (e) { erroPrem(e.message); });
-  };
-  $("prem-env").onclick = enviarPremium;
+    pgHtml(PRECO_PREMIUM + " / mês", "pg-btn", "Ativar Premium agora");
+  pgLigar(renderPremium); $("pg-btn").onclick = enviarPremium;
 }
 function erroPrem(t) { var e = $("prem-erro"); if (e) { e.textContent = t || ""; e.style.display = t ? "block" : "none"; } }
 function escolherMetodo(id) { S.premMetodo = id; renderPremium(); }
 async function enviarPremium() {
-  if (!S.premFoto) { erroPrem("Anexa o comprovativo do pagamento."); return; }
-  var b = $("prem-env"); if (b) b.disabled = true; erroPrem("");
-  try {
-    var base64 = S.premFoto.split(",")[1];
-    var r = await post("/api/premium/solicitar", { deviceId: S.conta.deviceId, referencia: "comprovativo anexado", metodoPagamento: S.premMetodo, foto: base64, fotoTipo: "image/jpeg" });
-    if (!r.ok) throw new Error(r.d.erro || "O servidor recusou o pedido.");
-    S.premPendente = true; iniciarPollingPremium();
-    renderPremium(); painel();
-  } catch (e) { erroPrem(e.message || "Não foi possível enviar. Tenta de novo."); if (b) b.disabled = false; }
+  pgEnviar("premium", "", async function (d) {
+    if (d.status === "aprovado") { await sincronizarEstado(); pgResultado(d, "Premium ativado", "Obrigado! O Premium está ativo por 30 dias."); painel(); }
+    else { S.premPendente = true; pgResultado(d); }
+  });
 }
 window.fecharPremium = fecharPremium; window.escolherMetodo = escolherMetodo;
 
