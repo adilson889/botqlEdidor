@@ -700,6 +700,31 @@ function blocoPlano() {
   return h;
 }
 var ABAS = [["inicio", "Início"], ["pedidos", "Pedidos"], ["produtos", "Produtos"], ["bot", "Bot"], ["conta", "Conta"]];
+
+var _vig = { t: null, vistos: null, id: null };
+function bipe() { try { var A = window.AudioContext || window.webkitAudioContext, c = new A(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = 0.15; o.start(); o.stop(c.currentTime + 0.25); setTimeout(function () { c.close(); }, 500); } catch (e) {} }
+async function vigiarPedidos() {
+  if (!S.id || !S.conta || !$("resumo")) { document.title = "O meu negócio"; return; }
+  try {
+    var r = await getJSON("/api/botql/" + encodeURIComponent(S.id) + "/pedidos?deviceId=" + encodeURIComponent(S.conta.deviceId) + "&codigo=" + encodeURIComponent(S.conta.codigo));
+    var ul = ((r.d && r.d.pedidos && r.d.pedidos.ultimos) || []).filter(function (u) { return u.id; });
+    if (!r.d) return;
+    var ids = {}, pend = 0, verif = 0, novo = false;
+    ul.forEach(function (u) { ids[u.id] = 1; if (u.estado === "novo" || u.estado === "verificar") pend++; if (u.estado === "verificar") verif++; if (_vig.vistos && _vig.id === S.id && !_vig.vistos[u.id]) novo = true; });
+    var primeira = !_vig.vistos || _vig.id !== S.id;
+    _vig.vistos = ids; _vig.id = S.id;
+    var tb = document.querySelector('[data-tab="pedidos"]');
+    if (tb) tb.innerHTML = "Pedidos" + (pend ? ' <span style="background:#d32f2f;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;margin-left:4px">' + pend + "</span>" : "");
+    document.title = (pend ? "(" + pend + ") " : "") + "O meu negócio";
+    if (novo && !primeira) {
+      bipe();
+      $("bmsg").className = "nota ok"; $("bmsg").textContent = verif ? "Novo pedido. Há pagamento por verificar." : "Novo pedido recebido.";
+      var st = await getJSON("/api/botql/" + encodeURIComponent(S.id) + "/stats?deviceId=" + encodeURIComponent(S.conta.deviceId) + "&codigo=" + encodeURIComponent(S.conta.codigo));
+      if (st.d) resumoExtra(st.d);
+    }
+  } catch (e) {}
+}
+if (!_vig.t) _vig.t = setInterval(function () { vigiarPedidos(); }, 20000);
 function tabsBarra() { return '<div class="tabs">' + ABAS.map(function (a) { return '<button type="button" data-tab="' + a[0] + '">' + a[1] + '</button>'; }).join("") + '</div>'; }
 function aplicarAba(n) {
   S.aba = n;
@@ -724,7 +749,7 @@ function painel() {
     h += '<div class="cx it"><div class="im">' + miniatura(it) + '</div><div class="inf"><b>' + esc(it.nome) + '</b><small>' + esc([it.preco, it.cat, esgLer().indexOf(it.nome) >= 0 ? "Esgotado" : ""].filter(Boolean).join(" · ")) + '</small></div><div class="ac"><button class="s" data-ed="' + i + '">Editar</button><button class="s" data-es="' + i + '">' + (esgLer().indexOf(it.nome) >= 0 ? "Disponível" : "Esgotado") + '</button><button class="s" data-dp="' + i + '">Duplicar</button><button class="s" data-ap="' + i + '">Apagar</button></div></div>';
   });
   h += '<button class="p" id="novo">Adicionar produto</button><button class="s" id="varios" style="width:100%;margin-top:10px">Adicionar vários de uma vez</button><p class="nota">Fotos: ' + nFotos() + " de " + MAX_FOTOS + ". Depois de mexer, toca em Publicar alterações.</p>";
-  h += '</div>'; h = tabsBarra() + h; ecra(h); aplicarAba(S.aba || "inicio");
+  h += '</div>'; h = tabsBarra() + h; ecra(h); aplicarAba(S.aba || "inicio"); setTimeout(vigiarPedidos, 1500);
   document.querySelectorAll("[data-tab]").forEach(function (b) { b.onclick = function () { aplicarAba(b.getAttribute("data-tab")); window.scrollTo(0, 0); }; });
   $("volta").onclick = lista; $("bt-apagar").onclick = apagarBot; $("edneg").onclick = function () { formLoja("editar"); }; pagLigar(); faqLigar(); ligarLink();
   $("cplink").onclick = function () { var l = LINK(); try { navigator.clipboard.writeText(l); } catch (e) {} $("bmsg").className = "nota ok"; $("bmsg").textContent = "Link copiado: " + l; $("barra").style.display = "block"; };
