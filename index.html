@@ -58,7 +58,7 @@ a.lk{color:var(--text);font-weight:600}
 
 /* ---------- premium (folha) ---------- */
 .cod{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--border);border-radius:3px;padding:9px 12px;margin-top:12px;background:var(--bg)}.cod small{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}.cod code{font-size:15px;font-weight:600;letter-spacing:.5px;word-break:break-all}.cod button{flex:none;margin:0;width:auto}
-.tabs{display:flex;position:sticky;top:61px;z-index:4;background:var(--bg);border-bottom:1px solid var(--border);margin:-16px -16px 14px;padding:0}.tabs button{flex:1;margin:0;width:auto;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;padding:12px 2px;font-size:13px;font-weight:600;color:var(--muted)}.tabs button.on{color:var(--text);border-bottom-color:var(--text)}.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.ico{width:18px;height:18px;flex-shrink:0}.tabs button{position:relative}.tx{white-space:nowrap}.bdg{position:absolute;top:5px;left:calc(50% + 6px);background:#d32f2f;color:#fff;border-radius:9px;min-width:16px;height:16px;line-height:16px;padding:0 4px;font-size:10px;text-align:center}@media (min-width:1000px) and (orientation:landscape){.tabs button{flex-direction:row;justify-content:flex-start;gap:12px}.bdg{position:static;margin-left:6px}}
+.tabs{display:flex;position:sticky;top:61px;z-index:4;background:var(--bg);border-bottom:1px solid var(--border);margin:-16px -16px 14px;padding:0}.tabs button{flex:1;margin:0;width:auto;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;padding:12px 2px;font-size:13px;font-weight:600;color:var(--muted)}.tabs button.on{color:var(--text);border-bottom-color:var(--text)}.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.ico{width:18px;height:18px;flex-shrink:0}.tabs button{position:relative}button.ib{display:inline-flex;align-items:center;justify-content:center;gap:6px}button.ib .ico{width:16px;height:16px}.tx{white-space:nowrap}.bdg{position:absolute;top:5px;left:calc(50% + 6px);background:#d32f2f;color:#fff;border-radius:9px;min-width:16px;height:16px;line-height:16px;padding:0 4px;font-size:10px;text-align:center}@media (min-width:1000px) and (orientation:landscape){.tabs button{flex-direction:row;justify-content:flex-start;gap:12px}.bdg{position:static;margin-left:6px}}
 #prem-overlay,#mod-overlay{position:fixed;inset:0;background:rgba(0,0,0,.12);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:none;z-index:50;align-items:center;justify-content:center;padding:16px}
 #mod-overlay{z-index:60}#mod-overlay.show{display:flex}
 #mod-caixa{background:var(--bg);border:1px solid var(--border);border-radius:12px;width:100%;max-width:360px;padding:18px 16px;box-shadow:0 8px 28px rgba(0,0,0,.10)}
@@ -727,6 +727,27 @@ async function vigiarPedidos() {
   } catch (e) {}
 }
 if (!_vig.t) _vig.t = setInterval(function () { vigiarPedidos(); }, 20000);
+
+var ICB = { voltar: '<path d="M19 12H5M11 6l-6 6 6 6"/>', copiar: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>', apagar: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', editar: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', adicionar: '<path d="M12 5v14M5 12h14"/>' };
+function icoBtn(t) {
+  var x = t.replace(/^‹\s*/, "").trim(), l = x.toLowerCase();
+  if (/^‹/.test(t) || l === "voltar") return "voltar";
+  if (/^copiar/.test(l)) return "copiar";
+  if (/^(apagar|remover)/.test(l)) return "apagar";
+  if (/^editar/.test(l)) return "editar";
+  if (/^adicionar/.test(l)) return "adicionar";
+  return "";
+}
+function decorarIcones(root) {
+  Array.prototype.forEach.call((root || document).querySelectorAll("button:not([data-ic]):not(.fecho)"), function (b) {
+    if (b.children.length || !b.textContent) return;
+    var k = icoBtn(b.textContent.trim()); b.setAttribute("data-ic", "1"); if (!k) return;
+    var tx = b.textContent.trim().replace(/^‹\s*/, "");
+    b.innerHTML = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICB[k] + '</svg><span>' + esc(tx) + "</span>";
+    b.classList.add("ib");
+  });
+}
+try { new MutationObserver(function () { decorarIcones(document); }).observe(document.body, { childList: true, subtree: true }); decorarIcones(document); } catch (e) {}
 function tabsBarra() { return '<div class="tabs">' + ABAS.map(function (a) { return '<button type="button" data-tab="' + a[0] + '">' + ic(a[0]) + '<span class="tx">' + a[1] + '</span></button>'; }).join("") + '</div>'; }
 function aplicarAba(n) {
   S.aba = n;
