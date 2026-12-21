@@ -578,7 +578,7 @@ function blocoLink() {
   return '<div class="cx"><label>Link da tua loja</label><input type="text" id="lk-url" readonly value="' + esc(LINK()) + '">' +
     '<label>Origem do anúncio (opcional)</label><input type="text" id="lk-or" maxlength="24" placeholder="ex.: anuncio1, instagram, panfleto">' +
     '<p class="nota">Cria um link por anúncio. Depois vês quantas visitas e pedidos vieram de cada um.</p>' +
-    '<div class="acc" style="margin:0"><button class="s" id="lk-cp">Copiar link</button><button class="s" id="lk-qr">Ver QR code</button></div></div>';
+    '<div class="acc" style="margin:0"><button class="s" id="lk-cp">Copiar link</button><button class="s" id="lk-qr">Ver QR code</button><button class="s" id="lk-cz">Cartaz A4</button></div></div>';
 }
 function linkOrigem() {
   var o = String(($("lk-or") || {}).value || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24);
@@ -604,9 +604,38 @@ function mostrarQR() {
     o.classList.add("show");
   });
 }
+function mostrarCartaz() {
+  var url = linkOrigem(), nome = limpo(S.nome || "A minha loja", 40), cor = "#15803d"; try { var jc = JSON.parse(S.f[pre() + "lume.config.txt"] || "{}"); if (/^#[0-9a-f]{6}$/i.test(jc.cor || "")) { var rr = parseInt(jc.cor.substr(1, 2), 16), gg = parseInt(jc.cor.substr(3, 2), 16), bb = parseInt(jc.cor.substr(5, 2), 16); cor = (0.299 * rr + 0.587 * gg + 0.114 * bb) > 170 ? "#111111" : jc.cor; } } catch (e) {}
+  carregarQR(function () {
+    var q = window.qrcode(0, "M"); q.addData(url); q.make();
+    var n = q.getModuleCount(), W = 1240, H = 1754, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var x = cv.getContext("2d"), F = "Arial, Helvetica, sans-serif";
+    function quebra(t, mx, tam) { x.font = "bold " + tam + "px " + F; var p = t.split(" "), l = [], a = ""; p.forEach(function (w) { var tt = a ? a + " " + w : w; if (x.measureText(tt).width > mx && a) { l.push(a); a = w; } else a = tt; }); if (a) l.push(a); return l; }
+    x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
+    x.fillStyle = cor; x.fillRect(0, 0, W, 330);
+    x.fillStyle = "#fff"; x.textAlign = "center";
+    var ln = quebra(nome, 1000, 96); x.font = "bold 96px " + F; ln.slice(0, 2).forEach(function (t, i) { x.fillText(t, W / 2, 170 + i * 110 - (ln.length > 1 ? 40 : 0)); });
+    x.font = "40px " + F; x.fillText("Peça aqui, sem esperar", W / 2, 285);
+    var m = 4, tq = Math.floor(760 / (n + 2 * m)), WQ = (n + 2 * m) * tq, ox = (W - WQ) / 2, oy = 420;
+    x.fillStyle = "#fff"; x.fillRect(ox, oy, WQ, WQ); x.fillStyle = "#000";
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) x.fillRect(ox + (c + m) * tq, oy + (r + m) * tq, tq, tq);
+    x.strokeStyle = "#d0d7de"; x.lineWidth = 3; x.strokeRect(ox - 6, oy - 6, WQ + 12, WQ + 12);
+    var y = oy + WQ + 90; x.fillStyle = "#111"; x.font = "bold 56px " + F; x.fillText("Aponte a câmara do telemóvel", W / 2, y);
+    var passos = ["Escolha os produtos no chat", "Faça o pedido e gere a fatura", "Pague e receba o seu pedido"];
+    x.textAlign = "left"; passos.forEach(function (t, i) { var yy = y + 110 + i * 96; x.fillStyle = cor; x.beginPath(); x.arc(250, yy - 14, 32, 0, 7); x.fill(); x.fillStyle = "#fff"; x.font = "bold 36px " + F; x.textAlign = "center"; x.fillText(String(i + 1), 250, yy - 2); x.textAlign = "left"; x.fillStyle = "#111"; x.font = "42px " + F; x.fillText(t, 310, yy); });
+    x.textAlign = "center"; x.fillStyle = "#57606a"; x.font = "34px " + F; var us = url.replace(/^https?:\/\//, ""); x.fillText(us, W / 2, H - 120);
+    x.font = "26px " + F; x.fillText("Atendimento automático por BAB · getnativeLayout", W / 2, H - 60);
+    var png = cv.toDataURL("image/png"), o = $("mod-overlay"), cb = $("mod-caixa");
+    cb.innerHTML = '<h3>Cartaz A4</h3><img alt="Cartaz" src="' + png + '" style="width:100%;max-width:320px;display:block;margin:0 auto 14px;border:1px solid var(--border)">' +
+      '<div class="bs"><button type="button" class="s" id="mod-n">Fechar</button><a class="p" id="cz-dl" download="cartaz-loja.png" href="' + png + '" style="flex:1;text-align:center;padding:11px 0;text-decoration:none;color:var(--text);background:var(--bg2);border:1px solid var(--border);border-radius:3px;display:block">Baixar</a></div>';
+    var f = function () { o.classList.remove("show"); };
+    $("mod-n").onclick = f; o.onclick = function (e) { if (e.target === o) f(); };
+    o.classList.add("show");
+  });
+}
 function ligarLink() {
   $("lk-cp").onclick = function () { var l = linkOrigem(); try { navigator.clipboard.writeText(l); } catch (e) {} $("bmsg").className = "nota ok"; $("bmsg").textContent = "Link copiado: " + l; $("barra").style.display = "block"; };
-  $("lk-qr").onclick = mostrarQR;
+  $("lk-qr").onclick = mostrarQR; $("lk-cz").onclick = mostrarCartaz;
   $("lk-or").oninput = function () { $("lk-url").value = linkOrigem(); };
 }
 async function resumoExtra(d) {
