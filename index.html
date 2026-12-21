@@ -113,7 +113,7 @@ button:focus,button:focus-visible,#prem-overlay :focus,#mod-overlay :focus{outli
 .login .rodape button{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:3px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer}
 .login .msg{min-height:18px;text-align:center;font-size:13px;margin:10px 0 0}
 </style>
-<style id="ui-pc">@media (min-width:1000px) and (orientation:landscape){main{max-width:none;margin:0;padding:20px 32px 110px 252px}main>*{max-width:820px}.tabs{position:fixed;top:62px;left:0;bottom:0;width:220px;flex-direction:column;margin:0;padding:12px 0;border-bottom:0;border-right:1px solid var(--border);z-index:4;background:var(--bg)}.tabs button{flex:none;text-align:left;padding:12px 20px;font-size:14px;border-bottom:0;border-left:3px solid transparent}.tabs button.on{border-left-color:var(--text);background:var(--bg2,#f4f4f4)}#barra .in{max-width:none}}</style>
+<style id="ui-pc">@media (min-width:1000px) and (orientation:landscape){main>.aba[data-aba=analise]{max-width:1240px}.an-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;align-items:start}#analise .num{grid-template-columns:repeat(4,1fr)}main{max-width:none;margin:0;padding:20px 32px 110px 252px}main>*{max-width:820px}.tabs{position:fixed;top:62px;left:0;bottom:0;width:220px;flex-direction:column;margin:0;padding:12px 0;border-bottom:0;border-right:1px solid var(--border);z-index:4;background:var(--bg)}.tabs button{flex:none;text-align:left;padding:12px 20px;font-size:14px;border-bottom:0;border-left:3px solid transparent}.tabs button.on{border-left-color:var(--text);background:var(--bg2,#f4f4f4)}#barra .in{max-width:none}}</style>
 </head>
 <body>
 <div id="topo"><button id="voltar-topo" style="display:none" aria-label="Voltar">‹ Voltar</button><b id="tit">O meu negócio</b><button id="sair" style="display:none">Sair</button></div>
@@ -868,7 +868,7 @@ function renderAnalise() {
   var E = sm(ent), G = sm(gas), P = sm(ped), Eb = somaB(d, BB, vEnt), Gb = somaB(d, BB, vGas), Pb = somaB(d, BB, vPed), V = sm(vis), M = sm(msg);
   var ini = BA[0].a, fim = BA[BA.length - 1].b, h = "";
   h += '<div style="display:flex;gap:6px;margin-bottom:10px">' + [[7, "7 dias"], [30, "30 dias"], [90, "90 dias"], [365, "12 meses"]].map(function (x) { return '<button type="button" class="' + (p === x[0] ? "p" : "s") + '" data-anp="' + x[0] + '" style="flex:1;margin:0;padding:9px 4px;font-size:13px">' + x[1] + "</button>"; }).join("") + "</div>";
-  h += '<div class="num" style="grid-template-columns:1fr 1fr">' + kpiCard("Entradas", akz(E), pctAn(E, Eb)) + kpiCard("Gastos", akz(G), pctAn(G, Gb)) + kpiCard("Lucro", akz(E - G), pctAn(E - G, Eb - Gb)) + kpiCard("Pedidos", P, pctAn(P, Pb)) + "</div>";
+  h += '<div class="num">' + kpiCard("Entradas", akz(E), pctAn(E, Eb)) + kpiCard("Gastos", akz(G), pctAn(G, Gb)) + kpiCard("Lucro", akz(E - G), pctAn(E - G, Eb - Gb)) + kpiCard("Pedidos", P, pctAn(P, Pb)) + "</div>";
   h += '<p class="nota">A comparar com o período anterior do mesmo tamanho. As entradas somam os pedidos feitos; pedidos cancelados não são descontados.</p>';
   h += "<h2>Entradas e gastos</h2><div class=\"cx\">" + grafLinhas(lab, [{ n: "Entradas", c: CORGR[0], v: ent }, { n: "Gastos", c: CORGR[4], v: gas }]) + "</div>";
   h += "<h2>Pedidos</h2><div class=\"cx\">" + grafBarras(lab, ped, CORGR[1]) + "</div>";
@@ -892,8 +892,8 @@ function renderAnalise() {
   var gl = (d.gastos || []).slice(0, 15);
   h += gl.length ? gl.map(function (g) { return '<div class="plano" style="padding:8px 0;border-bottom:1px solid var(--border);flex-wrap:nowrap"><div><b>' + akz(g.v) + '</b><br><span class="nota" style="margin:0">' + esc(g.d.slice(8) + "/" + g.d.slice(5, 7) + "/" + g.d.slice(0, 4) + " · " + g.c + (g.n ? " · " + g.n : "")) + '</span></div><button class="s" data-gd="' + esc(g.id) + '" style="margin:0;width:auto;padding:6px 10px">Apagar</button></div>'; }).join("") : '<p class="nota">Ainda não registaste gastos. Regista o que gastas (stock, transporte, publicidade) para ver o teu lucro real.</p>';
   h += "</div>";
-  h += '<div id="an-bots"></div>';
-  z.innerHTML = h;
+  var pt = h.split("<h2>"), hd = pt.shift();
+  z.innerHTML = hd + '<div class="an-g">' + pt.map(function (x) { return '<section class="an-s"><h2>' + x + "</section>"; }).join("") + '</div><div id="an-bots"></div>';
   Array.prototype.forEach.call(z.querySelectorAll("[data-anp]"), function (b) { b.onclick = function () { AN.p = +b.getAttribute("data-anp"); renderAnalise(); }; });
   $("an-novo").onclick = formGasto;
   Array.prototype.forEach.call(z.querySelectorAll("[data-gd]"), function (b) { b.onclick = function () { var gid = b.getAttribute("data-gd"); confirmar("Apagar este gasto?", async function () { await post("/api/botql/" + encodeURIComponent(S.id) + "/gasto/apagar", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, gastoId: gid }); carregarAnalise(); }); }; });
