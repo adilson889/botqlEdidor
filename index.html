@@ -604,33 +604,67 @@ function mostrarQR() {
     o.classList.add("show");
   });
 }
-function mostrarCartaz() {
-  var url = linkOrigem(), nome = limpo(S.nome || "A minha loja", 40), cor = "#15803d"; try { var jc = JSON.parse(S.f[pre() + "lume.config.txt"] || "{}"); if (/^#[0-9a-f]{6}$/i.test(jc.cor || "")) { var rr = parseInt(jc.cor.substr(1, 2), 16), gg = parseInt(jc.cor.substr(3, 2), 16), bb = parseInt(jc.cor.substr(5, 2), 16); cor = (0.299 * rr + 0.587 * gg + 0.114 * bb) > 170 ? "#111111" : jc.cor; } } catch (e) {}
-  carregarQR(function () {
-    var q = window.qrcode(0, "M"); q.addData(url); q.make();
-    var n = q.getModuleCount(), W = 1240, H = 1754, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    var x = cv.getContext("2d"), F = "Arial, Helvetica, sans-serif";
-    function quebra(t, mx, tam) { x.font = "bold " + tam + "px " + F; var p = t.split(" "), l = [], a = ""; p.forEach(function (w) { var tt = a ? a + " " + w : w; if (x.measureText(tt).width > mx && a) { l.push(a); a = w; } else a = tt; }); if (a) l.push(a); return l; }
-    x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
-    x.fillStyle = cor; x.fillRect(0, 0, W, 330);
-    x.fillStyle = "#fff"; x.textAlign = "center";
-    var ln = quebra(nome, 1000, 96); x.font = "bold 96px " + F; ln.slice(0, 2).forEach(function (t, i) { x.fillText(t, W / 2, 170 + i * 110 - (ln.length > 1 ? 40 : 0)); });
-    x.font = "40px " + F; x.fillText("Peça aqui, sem esperar", W / 2, 285);
-    var m = 4, tq = Math.floor(760 / (n + 2 * m)), WQ = (n + 2 * m) * tq, ox = (W - WQ) / 2, oy = 420;
+function cartazDados() {
+  var nome = limpo(S.nome || "A minha loja", 40), cor = "#15803d", logo = "", promo = "";
+  try {
+    var jc = JSON.parse(S.f[pre() + "lume.config.txt"] || "{}"), ng = jc.negocio || {};
+    if (/^#[0-9a-f]{6}$/i.test(jc.cor || "")) { var c = jc.cor, L = 0.299 * parseInt(c.substr(1, 2), 16) + 0.587 * parseInt(c.substr(3, 2), 16) + 0.114 * parseInt(c.substr(5, 2), 16); if (L < 170) cor = c; }
+    if (ng.nome) nome = limpo(ng.nome, 40);
+    promo = limpo(ng.promocao || "", 70);
+    var lg = String(ng.logo || ""); if (/^logo[\w.-]{0,40}\.txt$/.test(lg)) lg = String(S.f[pre() + lg] || "").trim();
+    if (/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(lg) || /^https:\/\//.test(lg)) logo = lg;
+  } catch (e) {}
+  return { nome: nome, cor: cor, logo: logo, promo: promo };
+}
+function desenharCartaz(o, url, fim) {
+  var q = window.qrcode(0, "M"); q.addData(url); q.make();
+  var n = q.getModuleCount(), W = 1240, H = 1754, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  var x = cv.getContext("2d"), F = "Arial, Helvetica, sans-serif", cor = o.cor;
+  function rr(a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+  function quebra(t, mx, tam, peso) { x.font = (peso || "bold") + " " + tam + "px " + F; var p = t.split(" "), l = [], a = ""; p.forEach(function (w) { var tt = a ? a + " " + w : w; if (x.measureText(tt).width > mx && a) { l.push(a); a = w; } else a = tt; }); if (a) l.push(a); return l; }
+  function desenhar(img) {
+    x.fillStyle = "#f6f8fa"; x.fillRect(0, 0, W, H);
+    x.fillStyle = cor; x.fillRect(0, 0, W, 400);
+    x.fillStyle = "rgba(255,255,255,.08)"; x.beginPath(); x.arc(W - 120, 60, 260, 0, 7); x.fill(); x.beginPath(); x.arc(80, 400, 160, 0, 7); x.fill();
+    var tx = W / 2;
+    if (img) { x.save(); x.beginPath(); x.arc(W / 2, 120, 76, 0, 7); x.closePath(); x.fillStyle = "#fff"; x.fill(); x.clip(); var r = Math.max(152 / img.width, 152 / img.height), iw = img.width * r, ih = img.height * r; x.drawImage(img, W / 2 - iw / 2, 120 - ih / 2, iw, ih); x.restore(); }
+    x.textAlign = "center"; x.fillStyle = "#fff";
+    var tam = 84; x.font = "bold " + tam + "px " + F; while (tam > 52 && x.measureText(o.nome).width > 1040) { tam -= 4; x.font = "bold " + tam + "px " + F; }
+    var ln = x.measureText(o.nome).width > 1040 ? quebra(o.nome, 1040, 56).slice(0, 2) : [o.nome], yb = img ? 275 : 190;
+    if (ln.length > 1) { x.font = "bold 56px " + F; yb -= 20; }
+    ln.forEach(function (t, i) { x.fillText(t, tx, yb + i * 64); });
+    x.font = "bold 32px " + F; x.fillStyle = "rgba(255,255,255,.85)"; x.fillText("PEÇA PELO TELEMÓVEL", tx, yb + ln.length * 64 + 30);
+    var cw = 900, ch = 810, cx0 = (W - cw) / 2, cy0 = 450;
+    x.save(); x.shadowColor = "rgba(0,0,0,.15)"; x.shadowBlur = 40; x.shadowOffsetY = 12; x.fillStyle = "#fff"; rr(cx0, cy0, cw, ch, 48); x.fill(); x.restore();
+    x.textAlign = "center"; x.fillStyle = "#111"; x.font = "bold 62px " + F; x.fillText("Faça o seu pedido aqui", tx, cy0 + 95);
+    x.fillStyle = "#57606a"; x.font = "36px " + F; x.fillText("Sem filas e sem esperar", tx, cy0 + 150);
+    var m = 2, tq = Math.floor(470 / (n + 2 * m)), WQ = (n + 2 * m) * tq, ox = (W - WQ) / 2, oy = cy0 + 205;
     x.fillStyle = "#fff"; x.fillRect(ox, oy, WQ, WQ); x.fillStyle = "#000";
-    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) x.fillRect(ox + (c + m) * tq, oy + (r + m) * tq, tq, tq);
-    x.strokeStyle = "#d0d7de"; x.lineWidth = 3; x.strokeRect(ox - 6, oy - 6, WQ + 12, WQ + 12);
-    var y = oy + WQ + 90; x.fillStyle = "#111"; x.font = "bold 56px " + F; x.fillText("Aponte a câmara do telemóvel", W / 2, y);
-    var passos = ["Escolha os produtos no chat", "Faça o pedido e gere a fatura", "Pague e receba o seu pedido"];
-    x.textAlign = "left"; passos.forEach(function (t, i) { var yy = y + 110 + i * 96; x.fillStyle = cor; x.beginPath(); x.arc(250, yy - 14, 32, 0, 7); x.fill(); x.fillStyle = "#fff"; x.font = "bold 36px " + F; x.textAlign = "center"; x.fillText(String(i + 1), 250, yy - 2); x.textAlign = "left"; x.fillStyle = "#111"; x.font = "42px " + F; x.fillText(t, 310, yy); });
-    x.textAlign = "center"; x.fillStyle = "#57606a"; x.font = "34px " + F; var us = url.replace(/^https?:\/\//, ""); x.fillText(us, W / 2, H - 120);
-    x.font = "26px " + F; x.fillText("Atendimento automático por BAB · getnativeLayout", W / 2, H - 60);
-    var png = cv.toDataURL("image/png"), o = $("mod-overlay"), cb = $("mod-caixa");
-    cb.innerHTML = '<h3>Cartaz A4</h3><img alt="Cartaz" src="' + png + '" style="width:100%;max-width:320px;display:block;margin:0 auto 14px;border:1px solid var(--border)">' +
-      '<div class="bs"><button type="button" class="s" id="mod-n">Fechar</button><a class="p" id="cz-dl" download="cartaz-loja.png" href="' + png + '" style="flex:1;text-align:center;padding:11px 0;text-decoration:none;color:var(--text);background:var(--bg2);border:1px solid var(--border);border-radius:3px;display:block">Baixar</a></div>';
-    var f = function () { o.classList.remove("show"); };
-    $("mod-n").onclick = f; o.onclick = function (e) { if (e.target === o) f(); };
-    o.classList.add("show");
+    for (var a = 0; a < n; a++) for (var b = 0; b < n; b++) if (q.isDark(a, b)) x.fillRect(ox + (b + m) * tq, oy + (a + m) * tq, tq, tq);
+    x.strokeStyle = cor; x.lineWidth = 8; rr(ox - 18, oy - 18, WQ + 36, WQ + 36, 26); x.stroke();
+    x.fillStyle = "#111"; x.font = "bold 38px " + F; x.fillText("Aponte a câmara do telemóvel", tx, oy + WQ + 85);
+    var passos = ["Escolha os produtos", "Faça o pedido e gere a fatura", "Pague e receba"], py = cy0 + ch + 90;
+    passos.forEach(function (t, i) { var yy = py + i * 78; x.fillStyle = cor; x.beginPath(); x.arc(250, yy - 12, 27, 0, 7); x.fill(); x.fillStyle = "#fff"; x.font = "bold 30px " + F; x.fillText(String(i + 1), 250, yy); x.textAlign = "left"; x.fillStyle = "#111"; x.font = "38px " + F; x.fillText(t, 305, yy); x.textAlign = "center"; });
+    var fy = H - 150; x.fillStyle = cor; x.fillRect(0, fy, W, 150);
+    x.fillStyle = "#fff"; x.font = "bold 40px " + F; var us = url.replace(/^https?:\/\//, ""); x.fillText(us, tx, fy + (o.promo ? 55 : 70));
+    if (o.promo) { x.font = "32px " + F; x.fillText(o.promo, tx, fy + 100); }
+    x.font = "22px " + F; x.fillStyle = "rgba(255,255,255,.7)"; x.fillText("Atendimento automático por BAB · getnativeLayout", tx, fy + 138);
+    fim(cv.toDataURL("image/png"));
+  }
+  if (o.logo) { var im = new Image(); im.onload = function () { desenhar(im); }; im.onerror = function () { desenhar(null); }; im.src = o.logo; } else desenhar(null);
+}
+window.babCartaz = desenharCartaz;
+function mostrarCartaz() {
+  var url = linkOrigem(), o = cartazDados();
+  carregarQR(function () {
+    desenharCartaz(o, url, function (png) {
+      var ov = $("mod-overlay"), cb = $("mod-caixa");
+      cb.innerHTML = '<h3>Cartaz A4</h3><img alt="Cartaz" src="' + png + '" style="width:100%;max-width:320px;display:block;margin:0 auto 14px;border:1px solid var(--border)">' +
+        '<div class="bs"><button type="button" class="s" id="mod-n">Fechar</button><a class="p" id="cz-dl" download="cartaz-loja.png" href="' + png + '" style="flex:1;text-align:center;padding:11px 0;text-decoration:none;color:var(--text);background:var(--bg2);border:1px solid var(--border);border-radius:3px;display:block">Baixar</a></div>';
+      var f = function () { ov.classList.remove("show"); };
+      $("mod-n").onclick = f; ov.onclick = function (e) { if (e.target === ov) f(); };
+      ov.classList.add("show");
+    });
   });
 }
 function ligarLink() {
