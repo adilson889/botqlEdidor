@@ -199,7 +199,7 @@ function banner() {
   var n = {}; try { n = (JSON.parse(S.f[pre() + "lume.config.txt"] || "{}").negocio) || {}; } catch (e) {}
   var nome = n.nome || S.nome;
   return '<div class="ban"><div class="cab"><div class="lg">' + logoDono(n, (nome || "?").charAt(0).toUpperCase()) + '</div><div><div class="t">' + esc(nome) + '</div>' +
-    (n.slogan ? '<div class="sl">' + esc(n.slogan) + '</div>' : "") + '</div></div>' + blocoCodigo(true) +
+    (n.slogan ? '<div class="sl">' + esc(n.slogan) + '</div>' : "") + '</div></div>' +
     (n.promocao ? '<div class="pm"><small>Promoção</small>' + esc(n.promocao) + '</div>' : "") + '</div>';
 }
 function pre() { return S.pasta ? S.pasta + "/" : ""; }
@@ -682,8 +682,8 @@ async function resumoExtra(d) {
   var est = $("estado"); if (!est) return;
   var pausado = !!d.pausado, pa = d.pag_auto || { ativo: false, express: "" };
   est.innerHTML = '<div class="plano"><div><span class="tag' + (pausado ? "" : " ativo") + '">' + (pausado ? "Pausado" : "Online") + '</span><div class="nota" style="margin-top:6px">' + (pausado ? "O bot mostra uma mensagem de indisponível aos clientes." : "O bot está a atender os clientes.") + '</div></div><button class="s" id="bt-pausa">' + (pausado ? "Retomar" : "Pausar") + '</button></div>' +
-    '<div class="plano" style="margin-top:10px"><div><span class="tag' + (d.visivel === false ? "" : " ativo") + '">' + (d.visivel === false ? "Escondido" : "Visível") + '</span><div class="nota" style="margin-top:6px">' + (d.visivel === false ? "O teu bot não aparece em Bots ativos." : "O teu bot aparece em Bots ativos para outros donos.") + '</div></div><button class="s" id="bt-feed">' + (d.visivel === false ? "Mostrar" : "Esconder") + '</button></div>' +
-    '<div class="cx" style="margin-top:10px"><div class="plano"><div><span class="tag' + (pa.ativo ? " ativo" : "") + '">' + (pa.ativo ? "Automático ligado" : "Automático desligado") + '</span><div class="nota" style="margin-top:6px">' + (pa.ativo ? "O PDF original do Multicaixa Express confirma o pagamento sozinho." : "Todos os comprovativos ficam por confirmar por ti.") + '</div></div></div>' +
+    '<div class="plano" style="margin-top:10px"><div><span class="tag' + (d.visivel === false ? "" : " ativo") + '">' + (d.visivel === false ? "Escondido" : "Visível") + '</span><div class="nota" style="margin-top:6px">' + (d.visivel === false ? "O teu bot não aparece em Bots ativos." : "O teu bot aparece em Bots ativos para outros donos.") + '</div></div><button class="s" id="bt-feed">' + (d.visivel === false ? "Mostrar" : "Esconder") + '</button></div>';
+  var pg = $("pagauto"); if (pg) pg.innerHTML = '<div class="cx"><div class="plano"><div><span class="tag' + (pa.ativo ? " ativo" : "") + '">' + (pa.ativo ? "Automático ligado" : "Automático desligado") + '</span><div class="nota" style="margin-top:6px">' + (pa.ativo ? "O PDF original do Multicaixa Express confirma o pagamento sozinho." : "Todos os comprovativos ficam por confirmar por ti.") + '</div></div></div>' +
     '<input id="pa-ex" type="tel" inputmode="numeric" maxlength="9" placeholder="Número Express (9 dígitos)" value="' + esc(pa.express || "") + '" style="width:100%;margin-top:10px">' +
     '<div class="acc" style="margin:8px 0 0"><button class="s" id="pa-bt">' + (pa.ativo ? "Desligar automático" : "Ligar automático") + '</button><button class="s" id="pa-gv">Guardar número</button></div></div>';
   var paSalvar = function (ativo, b) {
@@ -1019,12 +1019,13 @@ function painel() {
   var pode = S.mudou && (premiumAtivo() || restam24h() > 0) && !S.premPendente;
   $("pub").disabled = !pode;
   $("bmsg").textContent = S.premPendente ? "Pedido de Premium pendente." : (restam24h() === 0 && !premiumAtivo() ? "Sem publicações disponíveis hoje." : (S.mudou ? "Há alterações por publicar." : ""));
-  var h = '<div class="aba" data-aba="inicio">' + banner() + blocoPlano() +
+  var h = '<div class="aba" data-aba="inicio">' + banner() +
     '<div class="acc"><button class="s" id="volta">‹ Os meus bots</button> <a class="lk" target="_blank" rel="noopener" href="' + LINK() + '">Abrir o meu bot</a><button class="s" id="cplink">Copiar link do bot</button></div>' +
     '<h2>Estado do bot</h2><div class="cx" id="estado"><p class="nota">A carregar...</p></div><h2>Atividade</h2><div class="num" id="num"><div><strong>-</strong><span>Mensagens</span></div><div><strong>-</strong><span>Visitas</span></div></div>' +
     '</div><div class="aba" data-aba="pedidos"><div id="resumo"></div><div id="insights"></div></div><div class="aba" data-aba="analise"><div id="analise"></div></div><div class="aba" data-aba="bot"><h2>Dados do negócio</h2><div class="cx"><p class="nota">Nome, WhatsApp, horário, morada, entrega, pagamento e promoção. É o que o bot usa para responder aos clientes.</p><button class="s" id="edneg">Editar dados</button></div>' +
     '<h2>Respostas do bot</h2>' + faqLista() + '<h2>Formas de pagamento</h2>' + pagLista() + '<h2>Link e QR code</h2>' + blocoLink() + '</div><div class="aba" data-aba="conta">' +
     '<h2>Conta</h2><div class="cx">' + blocoCodigo(false).replace('margin-top:12px','') + blocoPerfil() + '<p class="nota">Guarda este código. É a única forma de entrares na tua conta noutro telemóvel. Não o partilhes com ninguém.</p></div>' +
+    blocoPlano() + '<h2>Pagamentos</h2><div id="pagauto"></div>' +
     '<h2>Apagar bot</h2><div class="cx"><p class="nota">Apaga este bot e todos os seus dados (produtos, respostas, estatísticas). O link deixa de funcionar. Não dá para desfazer.</p><button class="s" id="bt-apagar" style="color:var(--err);border-color:var(--err)">Apagar este bot</button></div>' +
     '</div><div class="aba" data-aba="produtos"><h2>Os meus produtos</h2>';
   if (!S.itens.length) h += '<div class="cx"><p class="nota">Ainda não tens produtos. Toca em "Adicionar produto".</p></div>';
