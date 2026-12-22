@@ -578,7 +578,7 @@ function blocoLink() {
   return '<div class="cx"><label>Link da tua loja</label><input type="text" id="lk-url" readonly value="' + esc(LINK()) + '">' +
     '<label>Origem do anúncio (opcional)</label><input type="text" id="lk-or" maxlength="24" placeholder="ex.: anuncio1, instagram, panfleto">' +
     '<p class="nota">Cria um link por anúncio. Depois vês quantas visitas e pedidos vieram de cada um.</p>' +
-    '<div class="acc" style="margin:0"><button class="s" id="lk-cp">Copiar link</button><button class="s" id="lk-qr">Ver QR code</button><button class="s" id="lk-cz">Cartaz A4</button></div></div>';
+    '<div class="acc" style="margin:0"><button class="s" id="lk-cp">Copiar link</button><button class="s" id="lk-qr">QR code e cartaz</button></div></div>';
 }
 function linkOrigem() {
   var o = String(($("lk-or") || {}).value || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24);
@@ -659,8 +659,14 @@ function mostrarCartaz() {
   carregarQR(function () {
     desenharCartaz(o, url, function (png) {
       var ov = $("mod-overlay"), cb = $("mod-caixa");
-      cb.innerHTML = '<h3>Cartaz A4</h3><img alt="Cartaz" src="' + png + '" style="width:100%;max-width:320px;display:block;margin:0 auto 14px;border:1px solid var(--border)">' +
-        '<div class="bs"><button type="button" class="s" id="mod-n">Fechar</button><a class="p" id="cz-dl" download="cartaz-loja.png" href="' + png + '" style="flex:1;text-align:center;padding:11px 0;text-decoration:none;color:var(--text);background:var(--bg2);border:1px solid var(--border);border-radius:3px;display:block">Baixar</a></div>';
+      var qq = window.qrcode(0, "M"); qq.addData(url); qq.make();
+      var nq = qq.getModuleCount(), cq = document.createElement("canvas"), WQ = (nq + 8) * 8; cq.width = cq.height = WQ;
+      var xq = cq.getContext("2d"); xq.fillStyle = "#fff"; xq.fillRect(0, 0, WQ, WQ); xq.fillStyle = "#000";
+      for (var r = 0; r < nq; r++) for (var c = 0; c < nq; c++) if (qq.isDark(r, c)) xq.fillRect((c + 4) * 8, (r + 4) * 8, 8, 8);
+      var bt = 'flex:1;text-align:center;padding:11px 0;text-decoration:none;color:var(--text);background:var(--bg2);border:1px solid var(--border);border-radius:3px;display:block';
+      cb.innerHTML = '<h3>QR code e cartaz</h3><p style="margin-bottom:10px;word-break:break-all">' + esc(url) + '</p><img alt="Cartaz" src="' + png + '" style="width:100%;max-width:320px;display:block;margin:0 auto 14px;border:1px solid var(--border)">' +
+        '<div class="bs"><button type="button" class="s" id="mod-n">Fechar</button><a class="p" id="cz-dl" download="cartaz-loja.png" href="' + png + '" style="' + bt + '">Baixar cartaz</a></div>' +
+        '<div class="bs" style="margin-top:8px"><a class="s" id="qr-dl" download="qr-loja.png" href="' + cq.toDataURL("image/png") + '" style="' + bt + '">Baixar só o QR</a></div>';
       var f = function () { ov.classList.remove("show"); };
       $("mod-n").onclick = f; ov.onclick = function (e) { if (e.target === ov) f(); };
       ov.classList.add("show");
@@ -669,7 +675,7 @@ function mostrarCartaz() {
 }
 function ligarLink() {
   $("lk-cp").onclick = function () { var l = linkOrigem(); try { navigator.clipboard.writeText(l); } catch (e) {} $("bmsg").className = "nota ok"; $("bmsg").textContent = "Link copiado: " + l; $("barra").style.display = "block"; };
-  $("lk-qr").onclick = mostrarQR; $("lk-cz").onclick = mostrarCartaz;
+  $("lk-qr").onclick = mostrarCartaz;
   $("lk-or").oninput = function () { $("lk-url").value = linkOrigem(); };
 }
 async function resumoExtra(d) {
