@@ -825,10 +825,13 @@ async function carregarInsights() {
     var d = r.d; if (!d || !d.sucesso) return;
     var h = "<h2>Perguntas sem resposta</h2>";
     var ja = faqLer().map(function (f) { return f.p.toLowerCase(); }), sem = d.sem.filter(function (x) { return ja.indexOf(x.t.toLowerCase()) < 0; });
-    h += sem.length ? '<div class="cx">' + sem.map(function (x, i) { return '<div style="padding:8px 0;border-bottom:1px solid var(--border)"><div class="plano" style="padding:0"><div>' + esc(x.t) + '</div><span class="tag">' + x.n + 'x</span></div><div class="acc" style="margin:6px 0 0"><button class="s" data-en="' + i + '">Ensinar resposta</button></div><div id="en' + i + '"></div></div>'; }).join("") + '<p class="nota" style="margin-top:8px">Escreve a resposta e depois toca em Publicar alterações.</p></div>' : '<div class="cx"><p class="nota">Sem perguntas por responder.</p></div>';
+    h += sem.length ? '<div class="cx">' + sem.map(function (x, i) { return '<div style="padding:8px 0;border-bottom:1px solid var(--border)"><div class="plano" style="padding:0"><div>' + esc(x.t) + '</div><span class="tag">' + x.n + 'x</span></div><div class="acc" style="margin:6px 0 0"><button class="s" data-en="' + i + '">Ensinar resposta</button><button class="s" data-ig="' + i + '">Ignorar</button></div><div id="en' + i + '"></div></div>'; }).join("") + '<p class="nota" style="margin-top:8px">Escreve a resposta e depois toca em Publicar alterações.</p></div>' : '<div class="cx"><p class="nota">Sem perguntas por responder.</p></div>';
     h += "<h2>Produtos mais procurados</h2>";
     h += d.prod.length ? '<div class="cx">' + d.prod.map(function (x) { return '<div class="plano" style="padding:6px 0"><div>' + esc(x.nome) + '</div><span class="tag">' + x.n + "x</span></div>"; }).join("") + "</div>" : '<div class="cx"><p class="nota">Ainda não há dados.</p></div>';
     z.innerHTML = h;
+    Array.prototype.forEach.call(z.querySelectorAll("[data-ig]"), function (b) {
+      b.onclick = async function () { var x = sem[+b.getAttribute("data-ig")]; if (!x) return; b.disabled = true; await post("/api/botql/" + encodeURIComponent(S.id) + "/insight/ignorar", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, t: x.t }); carregarInsights(); };
+    });
     Array.prototype.forEach.call(z.querySelectorAll("[data-en]"), function (b) {
       b.onclick = function () {
         var i = +b.getAttribute("data-en"), x = sem[i], c = $("en" + i); if (!x || c.innerHTML) { c.innerHTML = ""; return; }
