@@ -181,7 +181,7 @@ function editarPerfil() {
   $("mod-n").onclick = f; o.onclick = function (e) { if (e.target === o) f(); };
   $("mod-s").onclick = function () {
     var n = limpo($("pf-n").value, 60), ct = String($("pf-c").value || "").replace(/[^0-9]/g, "");
-    if (!n || ct.length < 9) { $("pf-m").textContent = "Escreve o nome e um WhatsApp válido."; return; }
+    if (!n || !contactoValido(ct)) { $("pf-m").textContent = "Escreve o nome e um WhatsApp válido."; return; }
     post("/api/botql/conta/perfil", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, nome: n, contacto: ct }).then(function (r) {
       if (r.d && r.d.sucesso) { S.estado = S.estado || {}; S.estado.perfil = r.d.perfil; f(); painel(); } else $("pf-m").textContent = (r.d && r.d.erro) || "Não foi possível guardar.";
     }).catch(function () { $("pf-m").textContent = "Sem ligação."; });
@@ -305,10 +305,11 @@ function registar() {
   $("rg-ok").onclick = function () {
     var n = limpo($("rg-n").value, 60), c = String($("rg-c").value || "").replace(/[^0-9]/g, "");
     if (!n) { $("em").textContent = "Escreve o teu nome."; return; }
-    if (c.length < 9) { $("em").textContent = "Escreve um número de WhatsApp válido."; return; }
+    if (!contactoValido(c)) { $("em").textContent = "Escreve um número de WhatsApp angolano válido (9 dígitos, começa por 9)."; return; }
     criarConta(n, c);
   };
 }
+function contactoValido(c) { var n = String(c || "").replace(/[^0-9]/g, "").replace(/^244(?=9\d{8}$)/, ""); return /^9[1-9]\d{7}$/.test(n) && !/^9(\d)\1{7}$/.test(n); }
 async function criarConta(nome, contacto) {
   var em = $("em"); em.textContent = "A criar a conta..."; $("rg-ok").disabled = true;
   var r; try { r = await post("/api/botql/conta/criar", { nome: nome, contacto: contacto }); } catch (e) { em.textContent = "Sem ligação. Tenta outra vez."; $("rg-ok").disabled = false; return; }
