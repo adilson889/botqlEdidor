@@ -1,0 +1,87 @@
+From 85dc0657bae9d4827b923c2328e73384fd577b8e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 02:54:04 +0100
+Subject: [PATCH] Avisos no painel BAB com modal em Markdown
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01SSx8eXyyWhfUXMepE1iGT4
+---
+ index.html | 55 ++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 55 insertions(+)
+
+diff --git a/index.html b/index.html
+index 5405003..9595b67 100644
+--- a/index.html
++++ b/index.html
+@@ -64,6 +64,11 @@ a.lk{color:var(--text);font-weight:600}
+ #mod-caixa{background:var(--bg);border:1px solid var(--border);border-radius:12px;width:100%;max-width:360px;padding:18px 16px;box-shadow:0 8px 28px rgba(0,0,0,.10)}
+ #mod-caixa h3{margin:0 0 8px;font-size:16px;font-weight:600}#mod-caixa p{margin:0 0 16px;font-size:14px;line-height:1.5;color:var(--muted)}
+ #mod-caixa .bs{display:flex;gap:8px}#mod-caixa .bs button{flex:1;margin:0;width:auto}
++#mod-caixa.av{max-width:560px;max-height:90vh;display:flex;flex-direction:column}
++#mod-caixa .av-t{overflow:auto;min-height:0;margin:0 0 16px;font-size:14px;line-height:1.55;color:var(--text);overflow-wrap:anywhere}
++.av-t p,.av-t ul,.av-t ol,.av-t blockquote,.av-t h4{margin:0 0 10px}.av-t p{color:inherit!important}.av-t ul,.av-t ol{padding-left:20px}.av-t h4{font-size:15px}
++.av-t img{max-width:100%;border-radius:8px}.av-t a{color:inherit;text-decoration:underline}.av-t blockquote{border-left:3px solid var(--border);padding-left:10px;color:var(--muted)}
++.av-t hr{border:0;border-top:1px solid var(--border)}.av-t code{background:var(--bg2,#f2f2f2);padding:1px 4px;border-radius:4px}
+ button:focus,button:focus-visible,#prem-overlay :focus,#mod-overlay :focus{outline:none!important;box-shadow:none!important}#prem-overlay input:focus{border-color:var(--border)}
+ .prem-ben{border:1px solid var(--border);border-radius:3px;padding:10px 12px;margin-bottom:8px;font-size:14px;line-height:1.45}.prem-ben b{display:block;margin-bottom:2px}.prem-ben span{color:var(--muted)}
+ .prem-cmp{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:6px}.prem-cmp th,.prem-cmp td{border:1px solid var(--border);padding:8px;text-align:left}.prem-cmp th{font-weight:600;color:var(--muted);background:var(--bg2)}
+@@ -338,6 +343,56 @@ async function entrar(codigo, lembrar) {
+   $("sair").style.display = "";
+   lista();
+   recuperarPerdidos();
++  mostrarAviso();
++}
++/* Markdown basico e seguro: escapa primeiro, so depois cria as etiquetas */
++function mdAviso(txt) {
++  function linha(x) {
++    var guard = [], g = function (h) { guard.push(h); return "\u0001" + (guard.length - 1) + "\u0001"; };
++    x = esc(x).replace(/`([^`]+)`/g, function (m, c) { return g("<code>" + c + "</code>"); })
++      .replace(/!\[([^\]]*)\]\((https:\/\/[^\s)"']+)\)/g, function (m, al, u) { return g('<img src="' + u + '" alt="' + al + '" loading="lazy">'); })
++      .replace(/\[([^\]]+)\]\((https:\/\/[^\s)"']+)\)/g, function (m, r, u) { return g('<a href="' + u + '" target="_blank" rel="noopener">') + r + g("</a>"); })
++      .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*\s][^*]*)\*/g, "<i>$1</i>").replace(/~~([^~]+)~~/g, "<s>$1</s>");
++    return x.replace(/\u0001(\d+)\u0001/g, function (m, i) { return guard[+i]; });
++  }
++  var out = "", lista = "", par = [];
++  function fecha() { if (par.length) { out += "<p>" + par.join("<br>") + "</p>"; par = []; } if (lista) { out += "</" + lista + ">"; lista = ""; } }
++  String(txt || "").replace(/\u0001/g, "").split(/\r?\n/).forEach(function (l) {
++    var m;
++    if (!l.trim()) fecha();
++    else if ((m = l.match(/^\s*(#{1,3})\s+(.*)/))) { fecha(); out += "<h4>" + linha(m[2]) + "</h4>"; }
++    else if (/^\s*(---|\*\*\*)\s*$/.test(l)) { fecha(); out += "<hr>"; }
++    else if ((m = l.match(/^\s*>\s?(.*)/))) { fecha(); out += "<blockquote>" + linha(m[1]) + "</blockquote>"; }
++    else if ((m = l.match(/^\s*(?:([-*])|\d+\.)\s+(.*)/))) {
++      var tipo = m[1] ? "ul" : "ol";
++      if (lista !== tipo) { fecha(); out += "<" + tipo + ">"; lista = tipo; }
++      out += "<li>" + linha(m[2]) + "</li>";
++    } else { if (lista) fecha(); par.push(linha(l)); }
++  });
++  fecha();
++  return out;
++}
++/* Aviso/promocao da equipa (loja/anuncios.json, destino painel): um modal por aviso, uma vez por aparelho */
++async function mostrarAviso() {
++  try {
++    var r = await getJSON("/api/anuncios?para=painel"), vistos = [];
++    try { vistos = JSON.parse(localStorage.getItem("bab_avisos") || "[]"); } catch (e) {}
++    var a = ((r.d && r.d.anuncios) || []).filter(function (x) { return vistos.indexOf(x.id) < 0; })[0];
++    var o = $("mod-overlay"), c = $("mod-caixa");
++    if (!a || o.classList.contains("show")) return;
++    var t = mdAviso(a.texto);
++    var link = /^https:\/\//.test(a.link || "") ? a.link : "";
++    c.className = "av";
++    c.innerHTML = '<h3>' + esc(a.titulo) + '</h3><div class="av-t">' + t + '</div><div class="bs"><button class="s" id="av-f">Fechar</button>' +
++      (link ? '<button class="p" id="av-ir"><span>' + esc(a.botao || "Abrir") + '</span></button>' : '') + '</div>';
++    var fechar = function () {
++      o.classList.remove("show"); c.className = ""; vistos.push(a.id);
++      try { localStorage.setItem("bab_avisos", JSON.stringify(vistos.slice(-60))); } catch (e) {}
++    };
++    $("av-f").onclick = fechar;
++    if (link) $("av-ir").onclick = function () { window.open(link, "_blank", "noopener"); fechar(); };
++    o.classList.add("show");
++  } catch (e) {}
+ }
+ /* Bots publicados que a conta nao tem guardados (ex.: sincronizacao falhou): vai buscar ao servidor */
+ async function recuperarPerdidos() {
+-- 
+2.43.0
+
