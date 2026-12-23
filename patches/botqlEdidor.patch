@@ -1,0 +1,39 @@
+From 784f42241437fc435ef4da0733e625b4d5b35ed0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 00:20:38 +0100
+Subject: [PATCH] Respostas por palavras-chave
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01SSx8eXyyWhfUXMepE1iGT4
+---
+ index.html | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/index.html b/index.html
+index a14251f..6702c14 100644
+--- a/index.html
++++ b/index.html
+@@ -1397,15 +1397,18 @@ function formFaq(i) {
+   var l = faqLer(), novo = i < 0, f = novo ? { p: "", r: "" } : l[i]; if (!f) return;
+   $("barra").style.display = "none";
+   ecra('<h2>' + (novo ? "Nova resposta" : "Editar resposta") + '</h2><div class="cx"><label>Pergunta do cliente</label><input type="text" id="fq-p" maxlength="120" placeholder="ex.: Fazem entregas no Namibe?" value="' + esc(f.p) + '">' +
++    '<label>Palavras-chave (opcional, separadas por vírgula)</label><input type="text" id="fq-k" maxlength="200" placeholder="ex.: entrega, envio, domicílio" value="' + esc(f.k || "") + '">' +
++    '<p class="nota">Se o cliente escrever uma destas palavras, o bot dá esta resposta.</p>' +
+     '<label>Resposta do bot</label><input type="text" id="fq-r" maxlength="400" placeholder="ex.: Sim, entregamos no Namibe em 24 horas." value="' + esc(f.r) + '">' +
+     '<p class="nota">Usa as palavras principais da pergunta. Os dados do negócio (horário, morada, pagamento) já são respondidos automaticamente.</p><p class="nota err" id="fq-m"></p>' +
+     '<button class="p" id="fq-ok">Guardar</button><button class="s" id="fq-cn" style="width:100%;margin-top:10px">Cancelar</button></div>');
+   $("fq-cn").onclick = painel;
+   $("fq-ok").onclick = function () {
+-    var p = limpo($("fq-p").value, 120), r = limpo($("fq-r").value, 400);
++    var p = limpo($("fq-p").value, 120), r = limpo($("fq-r").value, 400), k = limpo($("fq-k").value, 200);
+     if (!p || !r) { $("fq-m").textContent = "Escreve a pergunta e a resposta."; return; }
+     if (novo && l.length >= 30) { $("fq-m").textContent = "Máximo de 30 respostas."; return; }
+-    if (novo) l.push({ p: p, r: r }); else l[i] = { p: p, r: r };
++    var x = k ? { p: p, r: r, k: k } : { p: p, r: r };
++    if (novo) l.push(x); else l[i] = x;
+     faqGuardar(l); painel();
+   };
+ }
+-- 
+2.43.0
+
