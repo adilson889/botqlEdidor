@@ -296,7 +296,7 @@ function entrada(msg) { topoVoltar(false);
     '<button class="btn" id="ent">' + ICO.check + '<span>Entrar</span></button>' +
     '<div class="msg nota err" id="em">' + esc(msg || "") + '</div>' +
     '<div class="rodape"><span>Não tens conta?</span><button type="button" id="reg">Registar aqui</button></div>' +
-    '<div style="margin-top:16px;text-align:center"><a href="https://chat.whatsapp.com/Fne26QGlXDO8EkH8NtPtPM" target="_blank" rel="noopener" style="display:block;border:1px solid var(--border);border-radius:6px;padding:11px;color:var(--text);font-weight:600;text-decoration:none">Junte-se à comunidade BAB</a><p class="nota" style="margin-top:6px">Novidades, dicas para vender mais e ajuda de outros donos de lojas.</p></div>' +
+    '<div style="margin-top:32px;padding-top:20px;border-top:1px solid var(--border);text-align:center"><a href="https://chat.whatsapp.com/Fne26QGlXDO8EkH8NtPtPM" target="_blank" rel="noopener" style="display:block;border:1px solid var(--border);border-radius:6px;padding:11px;color:var(--text);font-weight:600;text-decoration:none">Junte-se à comunidade BAB</a></div>' +
     '</div>');
   $("ent").onclick = function () { entrar($("cod").value.trim(), $("lembrar").checked); };
   $("reg").onclick = registar;
