@@ -1,0 +1,67 @@
+From 6032f0a1a75e12c52ed5bb1ceb7e1e5eabb33616 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 03:01:04 +0100
+Subject: [PATCH] Comunidade WhatsApp: campo nos dados da loja e botao no login
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01SSx8eXyyWhfUXMepE1iGT4
+---
+ index.html | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/index.html b/index.html
+index 9595b67..cd8c5ff 100644
+--- a/index.html
++++ b/index.html
+@@ -296,6 +296,7 @@ function entrada(msg) { topoVoltar(false);
+     '<button class="btn" id="ent">' + ICO.check + '<span>Entrar</span></button>' +
+     '<div class="msg nota err" id="em">' + esc(msg || "") + '</div>' +
+     '<div class="rodape"><span>Não tens conta?</span><button type="button" id="reg">Registar aqui</button></div>' +
++    '<div style="margin-top:16px;text-align:center"><a href="https://chat.whatsapp.com/Fne26QGlXDO8EkH8NtPtPM" target="_blank" rel="noopener" style="display:block;border:1px solid var(--border);border-radius:6px;padding:11px;color:var(--text);font-weight:600;text-decoration:none">Junte-se à comunidade BAB</a><p class="nota" style="margin-top:6px">Novidades, dicas para vender mais e ajuda de outros donos de lojas.</p></div>' +
+     '</div>');
+   $("ent").onclick = function () { entrar($("cod").value.trim(), $("lembrar").checked); };
+   $("reg").onclick = registar;
+@@ -1455,7 +1456,7 @@ function gerarSQL(v) {
+ function valoresAtuais() {
+   var c = lerConfig(), n = c.negocio || {}, h = n.horario || {};
+   return { nome: n.nome || "", slogan: n.slogan || "", whatsapp: n.whatsapp || "", telefone: n.telefone || "", morada: n.morada || "", abre: h.abre || "08:00", fecha: h.fecha || "18:00",
+-    dias: Array.isArray(h.dias) ? h.dias : [1, 2, 3, 4, 5, 6], entrega: n.entrega || "", pagamentos: Array.isArray(n.pagamentos) ? n.pagamentos : ["Dinheiro", "Multicaixa"], promocao: n.promocao || "", trocas: n.trocas || "", cor: /^#[0-9a-f]{6}$/i.test(c.cor || "") ? c.cor : CORES[0], nif: n.nif || "", logo: n.logo || "", redes: redesMapa(n.redes), boasvindas: n.boasvindas || "" };
++    dias: Array.isArray(h.dias) ? h.dias : [1, 2, 3, 4, 5, 6], entrega: n.entrega || "", pagamentos: Array.isArray(n.pagamentos) ? n.pagamentos : ["Dinheiro", "Multicaixa"], promocao: n.promocao || "", comunidade: n.comunidade || "", trocas: n.trocas || "", cor: /^#[0-9a-f]{6}$/i.test(c.cor || "") ? c.cor : CORES[0], nif: n.nif || "", logo: n.logo || "", redes: redesMapa(n.redes), boasvindas: n.boasvindas || "" };
+ }
+ function comprimirLogo(file) {
+   return new Promise(function (ok, falha) {
+@@ -1493,7 +1494,7 @@ function formLoja(modo) {
+     '<label>Horário</label><div style="display:flex;gap:8px;align-items:center"><input type="time" id="f-abre" value="' + esc(v.abre) + '" style="flex:1;padding:10px;font:inherit;border:1px solid var(--border);border-radius:3px;background:var(--bg);color:var(--text)"><span class="nota">às</span><input type="time" id="f-fecha" value="' + esc(v.fecha) + '" style="flex:1;padding:10px;font:inherit;border:1px solid var(--border);border-radius:3px;background:var(--bg);color:var(--text)"></div>' +
+     '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + DIAS.map(function (d, i) { return '<label style="display:flex;align-items:center;gap:4px;margin:0;font-size:14px;color:var(--text)"><input type="checkbox" class="f-dia" value="' + i + '"' + (v.dias.indexOf(i) >= 0 ? " checked" : "") + '>' + d + '</label>'; }).join("") + '</div>' +
+     I("f-ent", "Entrega (opcional)", v.entrega, "ex.: Em Luanda em 24h por 1.500 Kz", 300) +
+-    I("f-promo", "Promoção (opcional)", v.promocao, "ex.: 10% de desconto em compras acima de 30.000 Kz", 200) + I("f-trocas", "Trocas (opcional)", v.trocas, "ex.: Trocas em 7 dias com o talão", 300) +
++    I("f-com", "Link da comunidade ou canal no WhatsApp (opcional)", v.comunidade || "", "https://chat.whatsapp.com/...", 200) + I("f-promo", "Promoção (opcional)", v.promocao, "ex.: 10% de desconto em compras acima de 30.000 Kz", 200) + I("f-trocas", "Trocas (opcional)", v.trocas, "ex.: Trocas em 7 dias com o talão", 300) +
+     '<label>Cor da loja</label><div style="display:flex;flex-wrap:wrap;gap:8px" id="f-cores">' + CORES.map(function (c) { return '<button type="button" data-c="' + c + '" style="width:34px;height:34px;border-radius:3px;border:2px solid ' + (c.toLowerCase() === v.cor.toLowerCase() ? "var(--text)" : "var(--border)") + ';background:' + c + ';cursor:pointer"></button>'; }).join("") + '</div>' +
+     '<p class="nota err" id="f-ms"></p><button class="p" id="f-ok">' + (modo === "editar" ? "Guardar dados" : "Criar a minha loja") + '</button><button class="s" id="f-cn" style="width:100%;margin-top:10px">Cancelar</button></div>');
+   var cor = v.cor;
+@@ -1509,10 +1510,13 @@ function formLoja(modo) {
+     var ms = function (t) { $("f-ms").textContent = t; }, nome = nomeSeguro($("f-nome").value);
+     if (nome.length < 2) { ms("Escreve o nome da loja."); return; }
+     var wa = numeroWA($("f-wa").value); if (!wa) { ms("Escreve um WhatsApp válido (ex.: 923 000 000). É para onde chegam os pedidos."); return; }
++    var com = $("f-com").value.trim();
++    if (com && !/^https:\/\/(chat\.whatsapp\.com|(www\.)?whatsapp\.com\/channel)\/[^\s"<>()]+$/.test(com)) { ms("O link da comunidade tem de ser um convite do WhatsApp (https://chat.whatsapp.com/...)."); return; }
+     var dias = [].slice.call(document.querySelectorAll(".f-dia:checked")).map(function (x) { return +x.value }), abre = $("f-abre").value, fecha = $("f-fecha").value;
+     if (!dias.length || !abre || !fecha) { ms("Indica os dias e a hora de abrir e fechar."); return; }
+         var novo = { nome: nome, slogan: limpo($("f-slogan").value, 80), whatsapp: wa, telefone: numeroWA($("f-tel").value), morada: limpo($("f-mor").value, 160), horario: { abre: abre, fecha: fecha, dias: dias },
+       horarioTexto: textoDias(dias) + ", " + horaCurta(abre) + "-" + horaCurta(fecha), entrega: limpo($("f-ent").value, 300), promocao: limpo($("f-promo").value, 200), trocas: limpo($("f-trocas").value, 300), nif: limpo($("f-nif").value, 20), boasvindas: limpo($("f-bv").value, 160), redes: REDES.map(function (x) { var u = redeUrl(x, $("f-r-" + x[0]).value); return u ? { nome: x[1], url: u } : null; }).filter(Boolean) };
++    novo.comunidade = com;
+     Object.keys(novo).forEach(function (k) { if (novo[k] === "" || (Array.isArray(novo[k]) && !novo[k].length)) delete novo[k]; });
+     if (modo === "editar") guardarDados(novo, cor, logoMudou ? logo : null, logoMudou); else criarLoja(novo, cor, logo);
+   };
+@@ -1523,7 +1527,7 @@ function redeUrl(x, t) { t = String(t || "").trim(); if (!t) return ""; if (/^ht
+ function guardarDados(neg, cor, logo, logoMudou) {
+   var c = lerConfig(), velho = c.negocio || {};
+   c.cor = cor; c.negocio = Object.assign({}, velho, { catalogo: velho.catalogo || "catalogo.txt" });
+-  ["slogan", "telefone", "morada", "horario", "horarioTexto", "entrega", "promocao", "trocas", "nif", "redes", "boasvindas"].forEach(function (k) { delete c.negocio[k]; });
++  ["slogan", "telefone", "morada", "horario", "horarioTexto", "entrega", "promocao", "trocas", "nif", "redes", "boasvindas", "comunidade"].forEach(function (k) { delete c.negocio[k]; });
+   Object.assign(c.negocio, neg);
+   if (logoMudou) { if (logo) { S.f[pre() + "logo.txt"] = logo; c.negocio.logo = "logo.txt"; } else { S.f[pre() + "logo.txt"] = ""; delete c.negocio.logo; if (S.pub[S.caminho]) S.removidos["logo.txt"] = 1; } }
+   S.f[pre() + "lume.config.txt"] = JSON.stringify(c, null, 2);
+-- 
+2.43.0
+
