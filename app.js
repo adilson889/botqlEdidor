@@ -821,7 +821,7 @@ if ('serviceWorker' in navigator) {
     // ---- Limites do plano gratuito
     const LIMITE_FREE_BOTS = 2;
     const LIMITE_FREE_PUBLICADOS = 1;
-    const LIMITE_FREE_PUBLICACOES_24H = 2;
+    const LIMITE_FREE_PUBLICACOES_24H = 5;
     const JANELA_24H_MS = 24 * 60 * 60 * 1000;
 
     function contarBots() {
