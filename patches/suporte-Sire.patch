@@ -1,0 +1,72 @@
+From 5f8755d3a3b3e4095d5e35616cd423669aca7c04 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 09:29:42 +0100
+Subject: [PATCH] Conta: privacidade, suporte e pedido de eliminacao
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01SSx8eXyyWhfUXMepE1iGT4
+---
+ index.html | 33 ++++++++++++++++++++++++++++++++-
+ 1 file changed, 32 insertions(+), 1 deletion(-)
+
+diff --git a/index.html b/index.html
+index bf1d730..b24ff0f 100644
+--- a/index.html
++++ b/index.html
+@@ -1110,6 +1110,7 @@ function painel() {
+     '<h2>Respostas do bot</h2>' + faqLista() + '<h2>Formas de pagamento</h2>' + pagLista() + '<h2>Link e QR code</h2>' + blocoLink() + '</div><div class="aba" data-aba="conta">' +
+     '<h2>Conta</h2><div class="cx">' + blocoCodigo(false).replace('margin-top:12px','') + blocoPerfil() + '<p class="nota">Guarda este código. É a única forma de entrares na tua conta noutro telemóvel. Não o partilhes com ninguém.</p></div>' +
+     blocoPlano() + '<h2>Pagamentos</h2><div id="pagauto"></div>' +
++    '<h2>Privacidade</h2><div class="cx"><a class="s" href="/termos.html" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:10px">Informações legais</a><button class="s" id="bt-suporte" style="width:100%;margin-top:10px">Falar com o suporte</button><button class="s" id="bt-conta-apagar" style="width:100%;margin-top:10px;color:var(--err);border-color:var(--err)">Apagar conta</button></div>' +
+     '<h2>Apagar bot</h2><div class="cx"><p class="nota">Apaga este bot e todos os seus dados (produtos, respostas, estatísticas). O link deixa de funcionar. Não dá para desfazer.</p><button class="s" id="bt-apagar" style="color:var(--err);border-color:var(--err)">Apagar este bot</button></div>' +
+     '</div><div class="aba" data-aba="produtos"><h2>Os meus produtos</h2>';
+   if (!S.itens.length) h += '<div class="cx"><p class="nota">Ainda não tens produtos. Toca em "Adicionar produto".</p></div>';
+@@ -1119,7 +1120,7 @@ function painel() {
+   h += '<button class="p" id="novo">Adicionar produto</button><button class="s" id="varios" style="width:100%;margin-top:10px">Adicionar vários de uma vez</button><button class="s" id="modelos" style="width:100%;margin-top:10px">Modelos prontos por tipo de negócio</button><p class="nota">Fotos: ' + nFotos() + " de " + MAX_FOTOS + ". Depois de mexer, toca em Publicar alterações.</p>";
+   h += '</div>'; h = tabsBarra() + h; ecra(h); aplicarAba(S.aba || "inicio"); setTimeout(vigiarPedidos, 1500);
+   document.querySelectorAll("[data-tab]").forEach(function (b) { b.onclick = function () { aplicarAba(b.getAttribute("data-tab")); window.scrollTo(0, 0); }; });
+-  $("volta").onclick = lista; $("bt-apagar").onclick = apagarBot; $("edneg").onclick = function () { formLoja("editar"); }; pagLigar(); faqLigar(); ligarLink();
++  $("volta").onclick = lista; ligarSuporte(); $("bt-apagar").onclick = apagarBot; $("edneg").onclick = function () { formLoja("editar"); }; pagLigar(); faqLigar(); ligarLink();
+   $("cplink").onclick = function () { var l = LINK(); try { navigator.clipboard.writeText(l); } catch (e) {} $("bmsg").className = "nota ok"; $("bmsg").textContent = "Link copiado: " + l; $("barra").style.display = "block"; };
+   $("novo").onclick = function () { form(-1); };
+   $("varios").onclick = formVarios;
+@@ -1131,6 +1132,36 @@ function painel() {
+   document.querySelectorAll("[data-ap]").forEach(function (b) { b.onclick = function () { apagar(+b.getAttribute("data-ap")); }; });
+   if (S.premPendente) iniciarPollingPremium();
+ }
++function credSup() { return "deviceId=" + encodeURIComponent(S.conta.deviceId) + "&codigo=" + encodeURIComponent(S.conta.codigo); }
++function ligarSuporte() {
++  $("bt-suporte").onclick = function () { abrirSuporte(); };
++  $("bt-conta-apagar").onclick = function () {
++    confirmar("Vamos receber o teu pedido e responder aqui no painel. A conta, os bots e os dados serão eliminados.", function () { abrirSuporte("Peço a eliminação da minha conta e dos meus dados."); }, "Apagar conta", "Enviar pedido");
++  };
++  getJSON("/api/botql/conta/suporte?" + credSup()).then(function (r) { var b = $("bt-suporte"); if (b && r.ok && r.d.novas) b.textContent = "Falar com o suporte (" + r.d.novas + " nova" + (r.d.novas > 1 ? "s" : "") + ")"; }).catch(function () {});
++}
++function abrirSuporte(pedido) {
++  $("barra").style.display = "none"; topoVoltar(false);
++  ecra('<button class="s" id="sp-v">‹ Voltar</button><h2>Suporte</h2><div class="cx" id="sp-l"><p class="nota">A carregar...</p></div><textarea id="sp-t" maxlength="800" rows="3" placeholder="Escreve a tua mensagem" style="width:100%;box-sizing:border-box;margin-bottom:10px;padding:10px;font:inherit;background:var(--bg2);color:var(--text);border:1px solid var(--border);border-radius:6px"></textarea><button class="p" id="sp-e">Enviar</button><div class="msg nota err" id="sp-m"></div>');
++  $("sp-v").onclick = function () { painel(); };
++  function mostrar(l) {
++    var c = $("sp-l"); if (!c) return;
++    c.innerHTML = l.length ? l.map(function (m) { return '<p style="margin:8px 0;white-space:pre-wrap;text-align:' + (m.de === "suporte" ? "left" : "right") + '"><small class="nota">' + (m.de === "suporte" ? "Suporte BAB" : "Tu") + " · " + esc(new Date(m.ts).toLocaleString("pt-PT")) + "</small><br>" + esc(m.texto) + "</p>"; }).join("") : '<p class="nota">Ainda não há mensagens.</p>';
++  }
++  async function enviar(texto, tipo) {
++    var b = $("sp-e"), m = $("sp-m"); b.disabled = true; m.textContent = "";
++    try {
++      var r = await post("/api/botql/conta/suporte", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, texto: texto, tipo: tipo });
++      if (r.ok) { mostrar(r.d.mensagens); if ($("sp-t")) $("sp-t").value = ""; } else m.textContent = r.d.erro || "Não foi possível enviar.";
++    } catch (e) { m.textContent = "Sem ligação. Tenta outra vez."; }
++    b.disabled = false;
++  }
++  $("sp-e").onclick = function () { var t = $("sp-t").value.trim(); if (t) enviar(t); };
++  getJSON("/api/botql/conta/suporte?lido=1&" + credSup()).then(function (r) {
++    if (r.ok) mostrar(r.d.mensagens); else mostrar([]);
++    if (typeof pedido === "string") enviar(pedido, "apagar");
++  }).catch(function () { $("sp-m").textContent = "Sem ligação. Tenta outra vez."; });
++}
+ function aplicar() {
+   S.f[pre() + nomeCat()] = escCat(S.itens);
+   var cfgK = pre() + "lume.config.txt", j = {}; try { j = JSON.parse(S.f[cfgK] || "{}") || {}; } catch (e) { j = {}; }
+-- 
+2.43.0
+
