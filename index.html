@@ -297,16 +297,18 @@ function entrada(msg) { topoVoltar(false);
     '<div class="msg nota err" id="em">' + esc(msg || "") + '</div>' +
     '<div class="rodape"><span>Não tens conta?</span><button type="button" id="reg">Registar aqui</button></div>' +
     '<div style="margin-top:32px;padding-top:20px;border-top:1px solid var(--border);text-align:center"><a href="https://chat.whatsapp.com/Fne26QGlXDO8EkH8NtPtPM" target="_blank" rel="noopener" style="display:block;border:1px solid var(--border);border-radius:6px;padding:11px;color:var(--text);font-weight:600;text-decoration:none">Junte-se à comunidade BAB</a></div>' +
+    RODAPE_LEGAL +
     '</div>');
   $("ent").onclick = function () { entrar($("cod").value.trim(), $("lembrar").checked); };
   $("reg").onclick = registar;
 }
+var RODAPE_LEGAL = '<p class="nota" style="margin-top:24px;text-align:center">Ao continuar, concordas com os <a href="/termos.html#termos" target="_blank" rel="noopener" style="color:var(--text);text-decoration:underline">Termos de Utilização</a> e a <a href="/termos.html#privacidade" target="_blank" rel="noopener" style="color:var(--text);text-decoration:underline">Política de Privacidade</a> da BAB.</p>';
 function registar() {
   ecra('<div class="login"><div class="topo"><div class="marca">' + logoHTML("B") + '</div><div class="sigla">BAB</div><div class="sub">Criar conta</div></div>' +
     '<div class="lab">O teu nome</div><div class="campo"><div class="ico">' + ICO.user + '</div><input type="text" id="rg-n" maxlength="60" autocomplete="name" placeholder="ex.: Maria Silva"></div>' +
     '<div class="lab">O teu WhatsApp</div><div class="campo"><div class="ico">' + ICO.user + '</div><input type="tel" id="rg-c" maxlength="15" autocomplete="tel" placeholder="ex.: 923111222"></div>' +
     '<p class="nota">Usamos só para te contactar sobre a tua conta.</p><button class="btn" id="rg-ok"><span>Criar conta</span></button>' +
-    '<div class="msg nota err" id="em"></div><div class="rodape"><button type="button" id="rg-v">Voltar</button></div></div>');
+    '<div class="msg nota err" id="em"></div><div class="rodape"><button type="button" id="rg-v">Voltar</button></div>' + RODAPE_LEGAL + '</div>');
   $("rg-v").onclick = function () { entrada(""); };
   $("rg-ok").onclick = function () {
     var n = limpo($("rg-n").value, 60), c = String($("rg-c").value || "").replace(/[^0-9]/g, "");
