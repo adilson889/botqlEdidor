@@ -347,7 +347,7 @@ async function entrar(codigo, lembrar) {
   $("sair").style.display = "";
   lista();
   recuperarPerdidos();
-  mostrarAviso();
+  if (_fichaQR) abrirFichaQR(); else mostrarAviso();
 }
 /* Markdown basico e seguro: escapa primeiro, so depois cria as etiquetas */
 function mdAviso(txt) {
@@ -796,7 +796,7 @@ async function resumoExtra(d) {
     var r = await getJSON("/api/botql/" + encodeURIComponent(S.id) + "/pedidos?deviceId=" + encodeURIComponent(S.conta.deviceId) + "&codigo=" + encodeURIComponent(S.conta.codigo));
     var p = (r.d && r.d.pedidos) || {}, st = d.stats || {}, kz = function (n) { return (+n || 0).toLocaleString("pt-PT") + " Kz"; };
     var top = Object.keys(p.produtos || {}).sort(function (a, b) { return p.produtos[b] - p.produtos[a]; }).slice(0, 3);
-    var h = '<h2>Pedidos</h2><div class="num"><div><strong>' + (+p.pedidos || 0) + '</strong><span>Pedidos enviados</span></div><div><strong>' + kz(p.total) + '</strong><span>Valor total</span></div></div>';
+    var h = blocoFicha() + '<h2>Pedidos</h2><div class="num"><div><strong>' + (+p.pedidos || 0) + '</strong><span>Pedidos enviados</span></div><div><strong>' + kz(p.total) + '</strong><span>Valor total</span></div></div>';
     if (top.length) h += '<div class="cx"><p class="nota"><b>Mais pedidos:</b> ' + top.map(function (n) { return esc(n) + " (" + p.produtos[n] + ")"; }).join(", ") + '</p></div>';
     var oa = st.origens || {}, op = p.origens || {}, ks = Object.keys(Object.assign({}, oa, op));
     if (ks.length) {
@@ -816,6 +816,7 @@ async function resumoExtra(d) {
       }).join("") + '</div>';
     }
     rs.innerHTML = h;
+    ligarFicha();
     Array.prototype.forEach.call(rs.querySelectorAll("[data-pc]"), function (b) {
       b.onclick = function () {
         var i = +b.getAttribute("data-pc"), u = ul[i], z = $("cmp" + i); b.disabled = true;
@@ -835,6 +836,52 @@ async function resumoExtra(d) {
       };
     });
   } catch (e) {}
+}
+
+/* ---------- fichas de pedido (pagar e levantar no balcao) ---------- */
+function verFicha(bot, cod) {
+  var o = $("mod-overlay"), cb = $("mod-caixa"), url = "/api/botql/" + encodeURIComponent(bot) + "/ficha/" + encodeURIComponent(cod);
+  var fechar = function () { o.classList.remove("show"); };
+  var mostrar = function (h) {
+    cb.innerHTML = h + '<div class="bs"><button type="button" class="s" id="mod-n">Fechar</button></div>';
+    $("mod-n").onclick = fechar; o.onclick = function (e) { if (e.target === o) fechar(); }; o.classList.add("show");
+  };
+  var kz = function (n) { return (+n || 0).toLocaleString("pt-PT") + " Kz"; };
+  var pintar = function (f, aviso) {
+    var ROT = { pendente: "Por pagar", pago: "Pago, por entregar", entregue: "Entregue" };
+    var bts = (f.estado === "pendente" ? '<button type="button" class="s" data-fe="pago">Marcar como pago</button>' : "") + (f.estado !== "entregue" ? '<button type="button" class="s" data-fe="entregue">Marcar como entregue</button>' : "");
+    mostrar('<h3>Ficha ' + esc(f.codigo) + '</h3><p><span class="tag' + (f.estado !== "pendente" ? " ativo" : "") + '">' + ROT[f.estado] + '</span></p>' +
+      '<p>' + f.itens.map(function (i) { return esc(i.qtd + " x " + i.nome) + (i.preco == null ? " (sob consulta)" : " - " + kz(i.preco * i.qtd)); }).join("<br>") + '</p>' +
+      '<p><b>Total: ' + kz(f.total) + '</b></p><p class="nota">' + esc(f.cliente.nome) + (f.cliente.telefone ? " · " + esc(f.cliente.telefone) : "") + '</p>' +
+      (aviso ? '<p class="nota">' + esc(aviso) + '</p>' : "") + (bts ? '<div class="acc" style="margin:0 0 10px">' + bts + '</div>' : ""));
+    Array.prototype.forEach.call(cb.querySelectorAll("[data-fe]"), function (b) {
+      b.onclick = function () {
+        b.disabled = true;
+        post(url + "/estado", { deviceId: S.conta.deviceId, codigo: S.conta.codigo, estado: b.getAttribute("data-fe") }).then(function (r) {
+          if (r.d && r.d.ficha) pintar(r.d.ficha); else pintar(f, (r.d && r.d.erro) || "Não foi possível mudar o estado.");
+        }).catch(function () { pintar(f, "Sem ligação. Tente de novo."); });
+      };
+    });
+  };
+  mostrar('<p class="nota">A procurar a ficha...</p>');
+  getJSON(url + "?deviceId=" + encodeURIComponent(S.conta.deviceId) + "&codigo=" + encodeURIComponent(S.conta.codigo)).then(function (r) {
+    if (r.d && r.d.ficha) pintar(r.d.ficha); else mostrar('<p>' + esc((r.d && r.d.erro) || "Ficha não encontrada.") + '</p>');
+  }).catch(function () { mostrar('<p>Sem ligação. Tente de novo.</p>'); });
+}
+function blocoFicha() {
+  return '<div class="cx"><label>Código da ficha do cliente</label><input type="text" id="fc-cod" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="ex.: K7M2P9QA"><div class="acc" style="margin:8px 0 0"><button type="button" class="s" id="fc-ver">Ver ficha</button></div></div>';
+}
+function ligarFicha() {
+  var b = $("fc-ver"); if (!b) return;
+  b.onclick = function () { var c = $("fc-cod").value.trim().toUpperCase(); if (c) verFicha(S.id, c); };
+}
+/* o QR da ficha abre o painel com ?ficha=CODIGO&bot=ID */
+var _fichaQR = (function () { var q = new URLSearchParams(location.search), f = q.get("ficha"), b = q.get("bot"); return f && b ? { cod: f, bot: b } : null; })();
+function abrirFichaQR() {
+  if (!_fichaQR || !S.conta) return;
+  var f = _fichaQR; _fichaQR = null;
+  try { history.replaceState(null, "", location.pathname); } catch (e) {}
+  verFicha(f.bot, f.cod);
 }
 
 function blocoPlano() {
