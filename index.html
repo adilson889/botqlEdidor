@@ -138,9 +138,9 @@ var LS_CONTA = "botql_editor_online_conta", LS_FICH = "botql_editor_online_fiche
 var MAX_FOTOS = 20, MAX_PRODUTOS = 60, ALVO = 24000, LIMITE = 40000;
 var LOGO_URL = "img/logo.png";
 var LIMITE_FREE_PUBLICADOS = 1, LIMITE_FREE_PUBLICACOES_24H = 5, INTERVALO_POLLING_MS = 15000;
-var PRECO_PREMIUM = "2.500 Kz";
+var PRECO_PREMIUM = "5.000 Kz";
 var METODOS = [
-  { id:"paypay", rotulo:"Transferência", preco:"2.500 Kz / mês", titulo:"Transferência bancária",
+  { id:"paypay", rotulo:"Transferência", preco:"5.000 Kz / mês", titulo:"Transferência bancária",
     texto:"Pague por qualquer uma das contas abaixo e anexe o comprovativo.",
     contas:[["IBAN", "0040 0000 97461156101 50"], ["Express", "921325366"], ["PayPay", "921325366"]], link:null },
   { id:"airtm", rotulo:"AirTM", preco:"5 USD / mês", titulo:"AirTM",
@@ -1361,7 +1361,7 @@ function renderPremium() {
              ["Ativação rápida", "Enviaste o comprovativo, o Premium ativa-se sozinho assim que for aprovado."]]
     .map(function (x) { return '<div class="prem-ben"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join("");
   caixa.innerHTML = '<button class="fecho" onclick="fecharPremium()">Fechar</button>' +
-    '<h3>BAB Premium</h3><p class="prem-txt"><b>' + PRECO_PREMIUM + ' por mês</b>, cerca de 83 Kz por dia. Uma única venda a mais já paga o plano.</p>' +
+    '<h3>BAB Premium</h3><p class="prem-txt"><b>' + PRECO_PREMIUM + ' por mês</b>, cerca de 167 Kz por dia. Uma única venda a mais já paga o plano.</p>' +
     '<div class="prem-sec">O que ganhas</div>' + ben +
     '<div class="prem-sec">Grátis ou Premium</div>' + cmp +
     pgHtml(PRECO_PREMIUM + " / mês", "pg-btn", "Ativar Premium agora");
