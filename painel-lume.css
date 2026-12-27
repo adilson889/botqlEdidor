@@ -3,7 +3,7 @@
 .pl * { box-sizing: border-box; }
 .pl-bot { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
 .pl-bot select { flex: 1; min-width: 0; padding: 8px 10px; font: inherit; font-size: 15px; font-weight: bold; color: var(--text);
-  background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; }
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; }
 .pl-bot b { color: var(--text); font-size: 16px; }
 .pl-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
 .pl-card.pl-off { opacity: .55; }
@@ -37,9 +37,9 @@
 .pl-ajuda { margin: 0 0 10px; font-size: 14px; line-height: 1.45; color: var(--muted); }
 .pl-add { display: flex; gap: 8px; }
 .pl-add input { flex: 1; min-width: 0; padding: 10px 12px; font: inherit; font-size: 16px; color: var(--text); background: var(--bg);
-  border: 1px solid var(--border); border-radius: 8px; }
+  border: 1px solid var(--border); border-radius: 12px; }
 .pl-add button { flex: none; padding: 0 16px; font: inherit; font-size: 15px; font-weight: bold; color: #fff; background: var(--r);
-  border: 0; border-radius: 8px; cursor: pointer; }
+  border: 0; border-radius: 12px; cursor: pointer; }
 .pl-add button:disabled { opacity: .45; cursor: default; }
 .pl-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .pl-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 5px 4px 5px 12px; font-size: 14px; font-weight: normal;
@@ -103,9 +103,9 @@ body.tema-escuro .pl-sw[aria-checked=true] { background: #C0392B; }
 
 /* ===== Estilo limpo (painel do dono): fundo neutro, bordas finas, icones e uma so cor.
    A pre-visualizacao da abertura (.pl-ab, .pl-m) fica como esta: copia o que o cliente ve no chat. ===== */
-.pl-card { background: transparent; border-radius: 8px; }
+.pl-card { background: transparent; border-radius: 12px; }
 .pl-estado { background: transparent; border: 1px solid var(--border); border-radius: 6px; }
-.pl-op { background: transparent; border: 1px solid var(--border); border-radius: 8px; }
+.pl-op { background: transparent; border: 1px solid var(--border); border-radius: 12px; }
 .pl-op[aria-checked=true] { background: transparent; border-color: var(--r); box-shadow: none; }
 body.tema-escuro .pl-op[aria-checked=true] { box-shadow: none; }
 .pl-chip { background: transparent; border: 1px solid var(--border); border-radius: 6px; }
