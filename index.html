@@ -320,7 +320,7 @@ function registar() {
 }
 function contactoValido(c) { var n = String(c || "").replace(/[^0-9]/g, "").replace(/^244(?=9\d{8}$)/, ""); return /^9[1-9]\d{7}$/.test(n) && !/^9(\d)\1{7}$/.test(n); }
 async function criarConta(nome, contacto) {
-  var em = $("em"); em.textContent = "A criar a conta..."; $("rg-ok").disabled = true;
+  var em = $("em"); em.innerHTML = '<div class="gira" role="status" aria-label="A carregar"></div>'; $("rg-ok").disabled = true;
   var r; try { r = await post("/api/botql/conta/criar", { nome: nome, contacto: contacto }); } catch (e) { em.textContent = "Sem ligação. Tenta outra vez."; $("rg-ok").disabled = false; return; }
   if (!r.ok || !r.d.codigo) { em.textContent = r.d.erro || "Não foi possível criar a conta."; $("rg-ok").disabled = false; return; }
   var cod = r.d.codigo;
@@ -332,7 +332,7 @@ async function criarConta(nome, contacto) {
 }
 async function entrar(codigo, lembrar) {
   if (!codigo) { $("em").textContent = "Escreve o código."; return; }
-  ecra('<div class="login"><div class="topo"><div class="marca">' + logoHTML("B") + '</div><div class="sigla">BAB</div><div class="sub">A entrar...</div></div></div>');
+  ecra('<div class="gira" role="status" aria-label="A carregar"></div>');
   var r;
   try { r = await post("/api/botql/conta/recuperar", { codigo: codigo }); } catch (e) { entrada("Sem ligação. Tenta outra vez."); return; }
   if (!r.ok) { entrada(r.d.erro || "Código não encontrado."); return; }
