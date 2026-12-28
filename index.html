@@ -1565,11 +1565,36 @@ function comprimirLogo(file) {
     r.readAsDataURL(file);
   });
 }
+function promoAtual() { var f = S.f[pre() + "promo.txt"], t = typeof f === "string" ? f.trim() : ""; return /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(t) ? t : ""; }
+function comprimirPromo(file) {
+  return new Promise(function (ok, falha) {
+    var r = new FileReader();
+    r.onerror = function () { falha(new Error("Não foi possível ler a foto.")); };
+    r.onload = function () {
+      var im = new Image();
+      im.onerror = function () { falha(new Error("Esta imagem não pode ser usada. Tenta outra foto.")); };
+      im.onload = function () {
+        var melhor = "", passos = [[800, .72], [640, .64], [520, .55], [400, .48]];
+        for (var i = 0; i < passos.length; i++) {
+          var e = Math.min(1, passos[i][0] / Math.max(im.width, im.height)), c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(im.width * e)); c.height = Math.max(1, Math.round(im.height * e));
+          var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+          var d = c.toDataURL("image/webp", passos[i][1]); if (d.indexOf("data:image/webp") !== 0) d = c.toDataURL("image/jpeg", passos[i][1]);
+          if (!melhor || d.length < melhor.length) melhor = d; if (d.length <= 60000) break;
+        }
+        if (melhor.length > 110000) falha(new Error("Esta foto é muito pesada. Escolhe outra mais simples.")); else ok(melhor);
+      };
+      im.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
 function logoAtual() { var f = S.f[pre() + "logo.txt"], t = typeof f === "string" ? f.trim() : ""; return /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(t) ? t : ""; }
 function formLoja(modo) {
   var v = modo === "editar" ? valoresAtuais() : { nome: "", slogan: "", whatsapp: "", telefone: "", morada: "", abre: "08:00", fecha: "18:00", dias: [1, 2, 3, 4, 5, 6], entrega: "", pagamentos: ["Dinheiro", "Multicaixa"], redes: {}, boasvindas: "", promocao: "", trocas: "", cor: CORES[0], nif: "", logo: "" };
   var I = function (id, lab, val, ph, mx) { return '<label>' + lab + '</label><input type="text" id="' + id + '" maxlength="' + (mx || 80) + '" placeholder="' + esc(ph || "") + '" value="' + esc(val) + '">'; };
   var logo = modo === "editar" ? logoAtual() : "", logoMudou = false;
+  var pfoto = modo === "editar" ? promoAtual() : "", pfotoMudou = false;
   $("barra").style.display = "none";
   ecra('<h2>' + (modo === "editar" ? "Dados do negócio" : "Criar a minha loja") + '</h2><div class="cx">' +
     '<label>Logotipo (opcional)</label><div class="foto"><div class="im" id="f-lg">' + (logo ? '<img alt="" src="' + esc(logo) + '">' : "Logo") + '</div><div class="bt"><button type="button" class="s" id="f-lg-esc">Escolher imagem</button><button type="button" class="s" id="f-lg-rm">Remover</button></div></div><input type="file" id="f-lg-fi" accept="image/*" style="display:none">' +
@@ -1578,7 +1603,8 @@ function formLoja(modo) {
     '<label>Horário</label><div style="display:flex;gap:8px;align-items:center"><input type="time" id="f-abre" value="' + esc(v.abre) + '" style="flex:1;padding:10px;font:inherit;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text)"><span class="nota">às</span><input type="time" id="f-fecha" value="' + esc(v.fecha) + '" style="flex:1;padding:10px;font:inherit;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text)"></div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + DIAS.map(function (d, i) { return '<label style="display:flex;align-items:center;gap:4px;margin:0;font-size:14px;color:var(--text)"><input type="checkbox" class="f-dia" value="' + i + '"' + (v.dias.indexOf(i) >= 0 ? " checked" : "") + '>' + d + '</label>'; }).join("") + '</div>' +
     I("f-ent", "Entrega (opcional)", v.entrega, "ex.: Em Luanda em 24h por 1.500 Kz", 300) +
-    I("f-com", "Link da comunidade ou canal no WhatsApp (opcional)", v.comunidade || "", "https://chat.whatsapp.com/...", 200) + I("f-promo", "Promoção (opcional)", v.promocao, "ex.: 10% de desconto em compras acima de 30.000 Kz", 200) + I("f-trocas", "Trocas (opcional)", v.trocas, "ex.: Trocas em 7 dias com o talão", 300) +
+    I("f-com", "Link da comunidade ou canal no WhatsApp (opcional)", v.comunidade || "", "https://chat.whatsapp.com/...", 200) + I("f-promo", "Promoção (opcional)", v.promocao, "ex.: 10% de desconto em compras acima de 30.000 Kz", 200) +
+    '<label>Foto da promoção (opcional)</label><div class="foto"><div class="im" id="f-pf">' + (pfoto ? '<img alt="" src="' + esc(pfoto) + '">' : "Foto") + '</div><div class="bt"><button type="button" class="s" id="f-pf-esc">Escolher foto</button><button type="button" class="s" id="f-pf-rm">Remover</button></div></div><input type="file" id="f-pf-fi" accept="image/*" style="display:none">' + I("f-trocas", "Trocas (opcional)", v.trocas, "ex.: Trocas em 7 dias com o talão", 300) +
     '<label>Cor da loja</label><div style="display:flex;flex-wrap:wrap;gap:8px" id="f-cores">' + CORES.map(function (c) { return '<button type="button" data-c="' + c + '" style="width:34px;height:34px;border-radius:12px;border:2px solid ' + (c.toLowerCase() === v.cor.toLowerCase() ? "var(--text)" : "var(--border)") + ';background:' + c + ';cursor:pointer"></button>'; }).join("") + '</div>' +
     '<p class="nota err" id="f-ms"></p><button class="p" id="f-ok">' + (modo === "editar" ? "Guardar dados" : "Criar a minha loja") + '</button><button class="s" id="f-cn" style="width:100%;margin-top:10px">Cancelar</button></div>');
   var cor = v.cor;
@@ -1589,6 +1615,12 @@ function formLoja(modo) {
     try { logo = await comprimirLogo(f); logoMudou = true; $("f-lg").innerHTML = '<img alt="" src="' + esc(logo) + '">'; $("f-ms").textContent = ""; } catch (e) { $("f-ms").textContent = e.message || "Não foi possível usar esta imagem."; }
   };
   document.querySelectorAll("#f-cores button").forEach(function (b) { b.onclick = function () { cor = b.getAttribute("data-c"); document.querySelectorAll("#f-cores button").forEach(function (x) { x.style.borderColor = x === b ? "var(--text)" : "var(--border)"; }); }; });
+  $("f-pf-esc").onclick = function () { $("f-pf-fi").click(); };
+  $("f-pf-rm").onclick = function () { pfoto = ""; pfotoMudou = true; $("f-pf").textContent = "Foto"; };
+  $("f-pf-fi").onchange = async function () {
+    var f = this.files && this.files[0]; this.value = ""; if (!f) return; $("f-ms").textContent = "A preparar a foto...";
+    try { pfoto = await comprimirPromo(f); pfotoMudou = true; $("f-pf").innerHTML = '<img alt="" src="' + esc(pfoto) + '">'; $("f-ms").textContent = ""; } catch (e) { $("f-ms").textContent = e.message || "Não foi possível usar esta foto."; }
+  };
   $("f-cn").onclick = function () { if (modo === "editar") painel(); else lista(); };
   $("f-ok").onclick = function () {
     var ms = function (t) { $("f-ms").textContent = t; }, nome = nomeSeguro($("f-nome").value);
@@ -1602,29 +1634,32 @@ function formLoja(modo) {
       horarioTexto: textoDias(dias) + ", " + horaCurta(abre) + "-" + horaCurta(fecha), entrega: limpo($("f-ent").value, 300), promocao: limpo($("f-promo").value, 200), trocas: limpo($("f-trocas").value, 300), nif: limpo($("f-nif").value, 20), boasvindas: limpo($("f-bv").value, 160), redes: REDES.map(function (x) { var u = redeUrl(x, $("f-r-" + x[0]).value); return u ? { nome: x[1], url: u } : null; }).filter(Boolean) };
     novo.comunidade = com;
     Object.keys(novo).forEach(function (k) { if (novo[k] === "" || (Array.isArray(novo[k]) && !novo[k].length)) delete novo[k]; });
-    if (modo === "editar") guardarDados(novo, cor, logoMudou ? logo : null, logoMudou); else criarLoja(novo, cor, logo);
+    if (modo === "editar") guardarDados(novo, cor, logoMudou ? logo : null, logoMudou, pfotoMudou ? pfoto : null); else criarLoja(novo, cor, logo, pfoto);
   };
 }
 var REDES = [["instagram", "Instagram", "https://instagram.com/"], ["facebook", "Facebook", "https://facebook.com/"], ["tiktok", "TikTok", "https://tiktok.com/@"]];
 function redesMapa(l) { var m = {}; (Array.isArray(l) ? l : []).forEach(function (r) { REDES.forEach(function (x) { if (r && r.nome === x[1]) m[x[0]] = r.url; }); }); return m; }
 function redeUrl(x, t) { t = String(t || "").trim(); if (!t) return ""; if (/^https:\/\//i.test(t)) return t.slice(0, 200); t = t.replace(/^@/, "").replace(/[^A-Za-z0-9._-]/g, ""); return t ? x[2] + t : ""; }
-function guardarDados(neg, cor, logo, logoMudou) {
+function guardarDados(neg, cor, logo, logoMudou, pfoto) {
   var c = lerConfig(), velho = c.negocio || {};
   c.cor = cor; c.negocio = Object.assign({}, velho, { catalogo: velho.catalogo || "catalogo.txt" });
   ["slogan", "telefone", "morada", "horario", "horarioTexto", "entrega", "promocao", "trocas", "nif", "redes", "boasvindas", "comunidade"].forEach(function (k) { delete c.negocio[k]; });
   Object.assign(c.negocio, neg);
   if (logoMudou) { if (logo) { S.f[pre() + "logo.txt"] = logo; c.negocio.logo = "logo.txt"; } else { S.f[pre() + "logo.txt"] = ""; delete c.negocio.logo; if (S.pub[S.caminho]) S.removidos["logo.txt"] = 1; } }
+  if (pfoto) { S.f[pre() + "promo.txt"] = pfoto; c.negocio.promocaoFoto = "promo.txt"; delete S.removidos["promo.txt"]; }
+  else if (pfoto === "") { S.f[pre() + "promo.txt"] = ""; delete c.negocio.promocaoFoto; if (S.pub[S.caminho]) S.removidos["promo.txt"] = 1; }
   S.f[pre() + "lume.config.txt"] = JSON.stringify(c, null, 2);
   if (c.painel === true) S.f[S.caminho] = gerarSQL(neg);
   S.mudou = true; aplicarCor(); painel();
 }
-async function criarLoja(neg, cor, logo) {
+async function criarLoja(neg, cor, logo, pfoto) {
   var pasta = slug(neg.nome), existe = function (p) { return Object.keys(S.f).some(function (k) { return k.indexOf(p + "/") === 0 }) }, base = pasta, i = 2;
   while (existe(pasta)) pasta = base + "-" + (i++);
   var caminho = pasta + "/" + neg.nome + ".sql";
   S.pasta = pasta; S.caminho = caminho; S.nome = neg.nome; S.id = ""; S.itens = []; S.removidos = {}; S.pag = [];
   neg.catalogo = "catalogo.txt";
   if (logo) { S.f[pasta + "/logo.txt"] = logo; neg.logo = "logo.txt"; }
+  if (pfoto) { S.f[pasta + "/promo.txt"] = pfoto; neg.promocaoFoto = "promo.txt"; }
   S.f[caminho] = gerarSQL(neg);
   S.f[pasta + "/catalogo.txt"] = "Produtos {\n}\n";
   S.f[pasta + "/lume.config.txt"] = JSON.stringify({ painel: true, cor: cor, usar_lume: true, ordem: "bot-primeiro", negocio: neg }, null, 2);
