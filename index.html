@@ -1155,7 +1155,7 @@ function painel() {
     '<div class="acc"><button class="s" id="volta">‹ Os meus bots</button> <a class="lk" target="_blank" rel="noopener" href="' + LINK() + '">Abrir o meu bot</a><button class="s" id="cplink">Copiar link do bot</button></div>' +
     '<h2>Estado do bot</h2><div class="cx" id="estado"><div class="gira" role="status" aria-label="A carregar"></div></div><h2>Atividade</h2><div class="num" id="num"><div><strong>-</strong><span>Mensagens</span></div><div><strong>-</strong><span>Visitas</span></div></div>' +
     '</div><div class="aba" data-aba="pedidos"><div id="resumo"></div><div id="insights"></div></div><div class="aba" data-aba="analise"><div id="analise"></div></div><div class="aba" data-aba="bot"><h2>Dados do negócio</h2><div class="cx"><p class="nota">Nome, WhatsApp, horário, morada, entrega, pagamento e promoção. É o que o bot usa para responder aos clientes.</p><button class="s" id="edneg">Editar dados</button></div>' +
-    '<h2>Respostas do bot</h2>' + faqLista() + '<h2>Formas de pagamento</h2>' + pagLista() + '<h2>Link e QR code</h2>' + blocoLink() + '</div><div class="aba" data-aba="conta">' +
+    '<h2>Respostas do bot</h2>' + faqLista() + '<h2>Formulários</h2>' + frmLista() + '<h2>Formas de pagamento</h2>' + pagLista() + '<h2>Link e QR code</h2>' + blocoLink() + '</div><div class="aba" data-aba="conta">' +
     '<h2>Conta</h2><div class="cx">' + blocoCodigo(false).replace('margin-top:12px','') + blocoPerfil() + '<p class="nota">Guarda este código. É a única forma de entrares na tua conta noutro telemóvel. Não o partilhes com ninguém.</p></div>' +
     blocoPlano() + '<h2>Pagamentos</h2><div id="pagauto"></div>' +
     '<h2>Privacidade</h2><div class="cx"><a class="s" href="/termos.html" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;color:var(--text);border:1px solid var(--border);border-radius:12px;padding:10px">Informações legais</a><button class="s" id="bt-suporte" style="width:100%;margin-top:10px">Falar com o suporte</button><button class="s" id="bt-conta-apagar" style="width:100%;margin-top:10px;color:var(--err);border-color:var(--err)">Apagar conta</button></div>' +
@@ -1168,7 +1168,7 @@ function painel() {
   h += '<button class="p" id="novo">Adicionar produto</button><button class="s" id="varios" style="width:100%;margin-top:10px">Adicionar vários de uma vez</button><button class="s" id="modelos" style="width:100%;margin-top:10px">Modelos prontos por tipo de negócio</button><p class="nota">Fotos: ' + nFotos() + " de " + MAX_FOTOS + ". Depois de mexer, toca em Publicar alterações.</p>";
   h += '</div>'; h = tabsBarra() + h; ecra(h); aplicarAba(S.aba || "inicio"); setTimeout(vigiarPedidos, 1500);
   document.querySelectorAll("[data-tab]").forEach(function (b) { b.onclick = function () { aplicarAba(b.getAttribute("data-tab")); window.scrollTo(0, 0); }; });
-  $("volta").onclick = lista; ligarSuporte(); $("bt-apagar").onclick = apagarBot; $("edneg").onclick = function () { formLoja("editar"); }; pagLigar(); faqLigar(); ligarLink();
+  $("volta").onclick = lista; ligarSuporte(); $("bt-apagar").onclick = apagarBot; $("edneg").onclick = function () { formLoja("editar"); }; pagLigar(); faqLigar(); frmLigar(); ligarLink();
   $("cplink").onclick = function () { var l = LINK(); try { navigator.clipboard.writeText(l); } catch (e) {} $("bmsg").className = "nota ok"; $("bmsg").textContent = "Link copiado: " + l; $("barra").style.display = "block"; };
   $("novo").onclick = function () { form(-1); };
   $("varios").onclick = formVarios;
@@ -1492,6 +1492,111 @@ function formFaq(i) {
     if (novo) l.push(x); else l[i] = x;
     faqGuardar(l); painel();
   };
+}
+
+/* ---------- formularios ---------- */
+var TIPOS = [["texto", "Texto"], ["escolha", "Escolha única"], ["multipla", "Escolha múltipla"], ["ficheiro", "Foto ou PDF"]];
+function frmLer() { try { return JSON.parse(S.f[pre() + "formularios.txt"] || "{}").formularios || []; } catch (e) { return []; } }
+function frmGuardar(l) { S.f[pre() + "formularios.txt"] = JSON.stringify({ formularios: l }); S.mudou = true; }
+function frmLista() {
+  var l = frmLer();
+  return '<div class="cx"><p class="nota">Para inscrições, candidaturas ou pedidos. O cliente responde dentro da conversa. Depois de criares ou alterares, publica o bot.</p>' +
+    l.map(function (f, i) { return '<div class="it" style="margin:8px 0;flex-wrap:wrap"><div class="inf"><b>' + esc(f.titulo) + '</b><small>' + f.perguntas.length + (f.perguntas.length === 1 ? ' pergunta' : ' perguntas') + '</small></div><div class="ac" style="flex-wrap:wrap"><button class="s" data-qr="' + i + '">Respostas</button><button class="s" data-ql="' + i + '">Copiar link</button><button class="s" data-qe="' + i + '">Editar</button><button class="s" data-qa="' + i + '">Apagar</button></div></div>'; }).join("") +
+    '<p class="nota" id="frm-m"></p><button class="s" id="qnovo" style="margin-top:8px">Criar formulário</button></div>';
+}
+function frmLigar() {
+  if ($("qnovo")) $("qnovo").onclick = function () { frmEditar(-1); };
+  var cada = function (a, fn) { document.querySelectorAll("[" + a + "]").forEach(function (b) { b.onclick = function () { var i = +b.getAttribute(a), l = frmLer(); if (l[i]) fn(l[i], i, l); }; }); };
+  cada("data-qe", function (f, i) { frmEditar(i); });
+  cada("data-qr", function (f) { frmRespostas(f); });
+  cada("data-ql", function (f) {
+    var u = LINK() + "?form=" + f.id;
+    var falhou = function () { $("frm-m").textContent = u; };
+    if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { $("frm-m").textContent = "Link copiado."; }, falhou); else falhou();
+  });
+  cada("data-qa", function (f, i, l) { confirmar('Apagar o formulário "' + f.titulo + '"?', function () { l.splice(i, 1); frmGuardar(l); painel(); }); });
+}
+function frmEditar(i) {
+  var l = frmLer(), novo = i < 0;
+  var f = novo ? { id: "f" + Date.now().toString(36), titulo: "", perguntas: [{ t: "texto", p: "", o: [] }] } : l[i];
+  if (!f) return;
+  if (novo && l.length >= 10) { $("frm-m").textContent = "Máximo de 10 formulários."; return; }
+  var campo = 'style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border:1px solid var(--bd,#d0d7de);border-radius:8px;background:transparent;color:inherit"';
+  var lerCampos = function () {
+    f.titulo = $("qf-t").value;
+    f.perguntas.forEach(function (q, n) { q.t = $("qf-tp" + n).value; q.p = $("qf-p" + n).value; q.o = $("qf-o" + n).value.split("\n"); });
+  };
+  var desenhar = function () {
+    ecra('<h2>' + (novo ? "Novo formulário" : "Editar formulário") + '</h2><div class="cx"><label>Título</label><input type="text" id="qf-t" maxlength="60" placeholder="ex.: Inscrição 2027" value="' + esc(f.titulo) + '"></div>' +
+      f.perguntas.map(function (q, n) {
+        return '<div class="cx"><label>Pergunta ' + (n + 1) + '</label><input type="text" id="qf-p' + n + '" maxlength="200" value="' + esc(q.p) + '"><label>Tipo de resposta</label><select id="qf-tp' + n + '" ' + campo + '>' +
+          TIPOS.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === q.t ? " selected" : "") + '>' + t[1] + '</option>'; }).join("") +
+          '</select><div id="qf-ob' + n + '"><label>Opções (uma por linha)</label><textarea id="qf-o' + n + '" rows="4" ' + campo + '>' + esc((q.o || []).join("\n")) + '</textarea></div>' +
+          (f.perguntas.length > 1 ? '<button class="s" data-qx="' + n + '" style="margin-top:8px">Remover pergunta</button>' : "") + '</div>';
+      }).join("") +
+      '<div class="cx"><button class="s" id="qf-mais" style="width:100%">Adicionar pergunta</button><p class="nota err" id="qf-m"></p><button class="p" id="qf-ok">Guardar</button><button class="s" id="qf-cn" style="width:100%;margin-top:10px">Cancelar</button></div>');
+    f.perguntas.forEach(function (q, n) {
+      var ver = function () { $("qf-ob" + n).style.display = /escolha|multipla/.test($("qf-tp" + n).value) ? "" : "none"; };
+      $("qf-tp" + n).onchange = ver; ver();
+    });
+    document.querySelectorAll("[data-qx]").forEach(function (b) { b.onclick = function () { lerCampos(); f.perguntas.splice(+b.getAttribute("data-qx"), 1); desenhar(); }; });
+    $("qf-mais").onclick = function () {
+      lerCampos();
+      if (f.perguntas.length >= 20) { $("qf-m").textContent = "Máximo de 20 perguntas."; return; }
+      f.perguntas.push({ t: "texto", p: "", o: [] }); desenhar();
+    };
+    $("qf-cn").onclick = painel;
+    $("qf-ok").onclick = function () {
+      lerCampos();
+      var erro = "", titulo = limpo(f.titulo, 60);
+      var ps = f.perguntas.map(function (q, n) {
+        var x = { t: q.t, p: limpo(q.p, 200) };
+        if (!x.p) erro = erro || "Escreve a pergunta " + (n + 1) + ".";
+        if (q.t === "escolha" || q.t === "multipla") {
+          x.o = q.o.map(function (o) { return limpo(o, 80); }).filter(function (o, k, a) { return o && a.indexOf(o) === k; }).slice(0, 10);
+          if (x.o.length < 2) erro = erro || "A pergunta " + (n + 1) + " precisa de pelo menos 2 opções.";
+        }
+        return x;
+      });
+      if (!titulo) erro = "Escreve o título.";
+      if (erro) { $("qf-m").textContent = erro; return; }
+      var novoF = { id: f.id, titulo: titulo, perguntas: ps };
+      if (novo) l.push(novoF); else l[i] = novoF;
+      frmGuardar(l); painel();
+    };
+  };
+  $("barra").style.display = "none";
+  desenhar();
+}
+async function frmRespostas(f) {
+  $("barra").style.display = "none";
+  ecra('<h2>' + esc(f.titulo) + '</h2><button class="s" id="qr-v">‹ Voltar</button><div id="qr-l"><div class="gira" role="status" aria-label="A carregar"></div></div>');
+  $("qr-v").onclick = painel;
+  var alvo = $("qr-l"), base = "/api/botql/" + encodeURIComponent(S.id) + "/formulario/" + f.id, conta = { deviceId: S.conta.deviceId, codigo: S.conta.codigo };
+  var r;
+  try { r = await post(base + "/respostas", conta); } catch (e) { r = { d: { erro: "Sem ligação. Tenta outra vez." } }; }
+  if (!r.ok) { alvo.innerHTML = '<p class="nota err">' + esc(r.d.erro || "Publica o bot para receber respostas.") + '</p>'; return; }
+  var l = r.d.respostas;
+  alvo.innerHTML = '<p class="nota">' + (r.d.total ? r.d.total + (r.d.total === 1 ? " resposta" : " respostas") : "Ainda não há respostas.") + (r.d.total > l.length ? " (a mostrar as " + l.length + " mais recentes)" : "") + '</p>' +
+    l.map(function (x) {
+      return '<div class="cx"><small>' + esc(new Date(x.em).toLocaleString("pt-PT")) + '</small>' + x.respostas.map(function (a) {
+        var v = a.r && a.r.ficheiro !== undefined ? '<button class="s" data-rid="' + esc(x.rid) + '" data-n="' + +a.r.ficheiro + '">Ver ' + esc(a.r.nome) + '</button>' : esc([].concat(a.r).join(", "));
+        return '<p style="margin:8px 0"><b>' + esc(a.p) + '</b><br>' + v + '</p>';
+      }).join("") + '</div>';
+    }).join("");
+  alvo.querySelectorAll("[data-rid]").forEach(function (b) {
+    b.onclick = async function () {
+      b.disabled = true;
+      try {
+        var d = await post(base + "/ficheiro", { deviceId: conta.deviceId, codigo: conta.codigo, rid: b.getAttribute("data-rid"), n: +b.getAttribute("data-n") });
+        if (!d.ok) throw new Error(d.d.erro);
+        var blob = await (await fetch(d.d.dados)).blob(), u = URL.createObjectURL(blob), el;
+        if (/^image\//.test(blob.type)) { el = document.createElement("img"); el.src = u; el.style.cssText = "display:block;max-width:100%;border-radius:8px;margin-top:8px"; }
+        else { el = document.createElement("a"); el.href = u; el.download = "ficheiro.pdf"; el.className = "lk"; el.textContent = "Descarregar PDF"; }
+        b.replaceWith(el);
+      } catch (e) { b.disabled = false; b.textContent = "Falhou. Tentar de novo"; }
+    };
+  });
 }
 
 /* ---------- criar e editar a loja (sem codigo) ---------- */
