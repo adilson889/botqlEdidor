@@ -1495,13 +1495,16 @@ function formFaq(i) {
 }
 
 /* ---------- formularios ---------- */
+function frmDia(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+function frmData(t) { return String(t || "").split("-").reverse().join("/"); }
+var ICO_AVISO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#d29922" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3zM12 10v4M12 17h.01"/></svg>';
 var TIPOS = [["texto", "Texto"], ["escolha", "Escolha única"], ["multipla", "Escolha múltipla"], ["ficheiro", "Foto ou PDF"]];
 function frmLer() { try { return JSON.parse(S.f[pre() + "formularios.txt"] || "{}").formularios || []; } catch (e) { return []; } }
 function frmGuardar(l) { S.f[pre() + "formularios.txt"] = JSON.stringify({ formularios: l }); S.mudou = true; }
 function frmLista() {
   var l = frmLer();
   return '<div class="cx"><p class="nota">Para inscrições, candidaturas ou pedidos. O cliente responde dentro da conversa. Depois de criares ou alterares, publica o bot.</p>' +
-    l.map(function (f, i) { return '<div class="it" style="margin:8px 0;flex-wrap:wrap"><div class="inf"><b>' + esc(f.titulo) + '</b><small>' + f.perguntas.length + (f.perguntas.length === 1 ? ' pergunta' : ' perguntas') + '</small></div><div class="ac" style="flex-wrap:wrap"><button class="s" data-qr="' + i + '">Respostas</button><button class="s" data-ql="' + i + '">Copiar link</button><button class="s" data-qe="' + i + '">Editar</button><button class="s" data-qa="' + i + '">Apagar</button></div></div>'; }).join("") +
+    l.map(function (f, i) { return '<div class="it" style="margin:8px 0;flex-wrap:wrap"><div class="inf"><b>' + esc(f.titulo) + '</b><small>' + f.perguntas.length + (f.perguntas.length === 1 ? ' pergunta' : ' perguntas') + (f.ate ? (f.ate < frmDia(new Date()) ? ' · fechado em ' : ' · apaga os dados após ') + frmData(f.ate) : '') + '</small></div><div class="ac" style="flex-wrap:wrap"><button class="s" data-qr="' + i + '">Respostas</button><button class="s" data-ql="' + i + '">Copiar link</button><button class="s" data-qe="' + i + '">Editar</button><button class="s" data-qa="' + i + '">Apagar</button></div></div>'; }).join("") +
     '<p class="nota" id="frm-m"></p><button class="s" id="qnovo" style="margin-top:8px">Criar formulário</button></div>';
 }
 function frmLigar() {
@@ -1518,23 +1521,26 @@ function frmLigar() {
 }
 function frmEditar(i) {
   var l = frmLer(), novo = i < 0;
-  var f = novo ? { id: "f" + Date.now().toString(36), titulo: "", perguntas: [{ t: "texto", p: "", o: [] }] } : l[i];
+  var f = novo ? { id: "f" + Date.now().toString(36), titulo: "", ate: frmDia(new Date(Date.now() + 30 * 864e5)), perguntas: [{ t: "texto", p: "", o: [] }] } : l[i];
   if (!f) return;
   if (novo && l.length >= 10) { $("frm-m").textContent = "Máximo de 10 formulários."; return; }
   var campo = 'style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border:1px solid var(--bd,#d0d7de);border-radius:8px;background:transparent;color:inherit"';
   var lerCampos = function () {
-    f.titulo = $("qf-t").value;
+    f.titulo = $("qf-t").value; f.ate = $("qf-d").value;
     f.perguntas.forEach(function (q, n) { q.t = $("qf-tp" + n).value; q.p = $("qf-p" + n).value; q.o = $("qf-o" + n).value.split("\n"); });
   };
   var desenhar = function () {
-    ecra('<h2>' + (novo ? "Novo formulário" : "Editar formulário") + '</h2><div class="cx"><label>Título</label><input type="text" id="qf-t" maxlength="60" placeholder="ex.: Inscrição 2027" value="' + esc(f.titulo) + '"></div>' +
+    ecra('<div class="tabs" style="position:static;margin-top:0"><button type="button" id="qf-a1" class="on"><span class="tx">' + (novo ? "Novo formulário" : "Editar formulário") + '</span></button><button type="button" id="qf-a2">' + ICO_AVISO + '<span class="tx">Aviso</span></button></div>' +
+      '<div id="qf-av" style="display:none"><div class="cx"><p><b>Proteção dos dados</b></p><p>As respostas, incluindo fotos e documentos, ficam guardadas em privado só até à data de validade que escolher.</p><p>Depois dessa data o formulário fecha e o servidor apaga tudo, no prazo de um dia. Não há forma de recuperar.</p><p>Descarregue antes o que precisar, peça só os dados necessários e não os partilhe com terceiros.</p></div></div><div id="qf-fm"><div class="cx"><label>Título</label><input type="text" id="qf-t" maxlength="60" placeholder="ex.: Inscrição 2027" value="' + esc(f.titulo) + '"><label>Validade dos dados</label><input type="date" id="qf-d" min="' + frmDia(new Date()) + '" max="' + frmDia(new Date(Date.now() + 365 * 864e5)) + '" value="' + esc(f.ate || "") + '" ' + campo + '><p class="nota">Depois deste dia, as respostas são apagadas.</p></div>' +
       f.perguntas.map(function (q, n) {
         return '<div class="cx"><label>Pergunta ' + (n + 1) + '</label><input type="text" id="qf-p' + n + '" maxlength="200" value="' + esc(q.p) + '"><label>Tipo de resposta</label><select id="qf-tp' + n + '" ' + campo + '>' +
           TIPOS.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === q.t ? " selected" : "") + '>' + t[1] + '</option>'; }).join("") +
           '</select><div id="qf-ob' + n + '"><label>Opções (uma por linha)</label><textarea id="qf-o' + n + '" rows="4" ' + campo + '>' + esc((q.o || []).join("\n")) + '</textarea></div>' +
           (f.perguntas.length > 1 ? '<button class="s" data-qx="' + n + '" style="margin-top:8px">Remover pergunta</button>' : "") + '</div>';
       }).join("") +
-      '<div class="cx"><button class="s" id="qf-mais" style="width:100%">Adicionar pergunta</button><p class="nota err" id="qf-m"></p><button class="p" id="qf-ok">Guardar</button><button class="s" id="qf-cn" style="width:100%;margin-top:10px">Cancelar</button></div>');
+      '<div class="cx"><button class="s" id="qf-mais" style="width:100%">Adicionar pergunta</button><p class="nota err" id="qf-m"></p><button class="p" id="qf-ok">Guardar</button><button class="s" id="qf-cn" style="width:100%;margin-top:10px">Cancelar</button></div></div>');
+    var aba = function (av) { $("qf-av").style.display = av ? "" : "none"; $("qf-fm").style.display = av ? "none" : ""; $("qf-a1").classList.toggle("on", !av); $("qf-a2").classList.toggle("on", av); };
+    $("qf-a1").onclick = function () { aba(false); }; $("qf-a2").onclick = function () { aba(true); };
     f.perguntas.forEach(function (q, n) {
       var ver = function () { $("qf-ob" + n).style.display = /escolha|multipla/.test($("qf-tp" + n).value) ? "" : "none"; };
       $("qf-tp" + n).onchange = ver; ver();
@@ -1558,9 +1564,10 @@ function frmEditar(i) {
         }
         return x;
       });
+      if (!f.ate || f.ate < frmDia(new Date()) || f.ate > frmDia(new Date(Date.now() + 365 * 864e5))) erro = "Escolhe uma validade entre hoje e daqui a um ano.";
       if (!titulo) erro = "Escreve o título.";
       if (erro) { $("qf-m").textContent = erro; return; }
-      var novoF = { id: f.id, titulo: titulo, perguntas: ps };
+      var novoF = { id: f.id, titulo: titulo, ate: f.ate, perguntas: ps };
       if (novo) l.push(novoF); else l[i] = novoF;
       frmGuardar(l); painel();
     };
@@ -1593,6 +1600,7 @@ async function frmRespostas(f) {
         var blob = await (await fetch(d.d.dados)).blob(), u = URL.createObjectURL(blob), el;
         if (/^image\//.test(blob.type)) { el = document.createElement("img"); el.src = u; el.style.cssText = "display:block;max-width:100%;border-radius:8px;margin-top:8px"; }
         else { el = document.createElement("a"); el.href = u; el.download = "ficheiro.pdf"; el.className = "lk"; el.textContent = "Descarregar PDF"; }
+        if (el.tagName === "IMG") { var baixar = document.createElement("a"); baixar.href = u; baixar.download = "foto.jpg"; baixar.className = "lk"; baixar.textContent = "Descarregar foto"; b.after(baixar); }
         b.replaceWith(el);
       } catch (e) { b.disabled = false; b.textContent = "Falhou. Tentar de novo"; }
     };
